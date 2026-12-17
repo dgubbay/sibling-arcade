@@ -214,13 +214,27 @@
     soldier: { name: 'Soldier', gather: 0.8, firstAttack: 600, size: [8, 12], workers: { 1: 11, 2: 18 }, interval: 200, retreatAt: 0, maxArmy: 22 }
   };
 
-  // Colour-blind-safe team colours, each with its own banner shape.
-  D.teams = [
-    { name: 'Blue', color: '#1976d2', dark: '#0d47a1', shape: 'circle' },
-    { name: 'Orange', color: '#e8590c', dark: '#a03a00', shape: 'square' },
-    { name: 'Yellow', color: '#e3b505', dark: '#8f7200', shape: 'triangle' },
-    { name: 'Pink', color: '#c2559b', dark: '#7d2f62', shape: 'star' }
-  ];
+  // Team banners from the design: colour plus shape, so colour-blind players can tell teams apart.
+  // Each nation has its own colour. Green is for a second player with the same nation.
+  D.palette = {
+    blue: { key: 'blue', name: 'Blue', color: '#2F7FC1', dark: '#173A5C', shape: 'circle', ink: '#F4ECD6' },
+    red: { key: 'red', name: 'Red', color: '#B5352A', dark: '#7A1F17', shape: 'square', ink: '#F4ECD6' },
+    gold: { key: 'gold', name: 'Gold', color: '#E0A82E', dark: '#80581A', shape: 'star', ink: '#12151C' },
+    green: { key: 'green', name: 'Green', color: '#2B8F6E', dark: '#17503D', shape: 'triangle', ink: '#F4ECD6' }
+  };
+  D.nationColour = { grk: 'blue', rom: 'red', mac: 'gold' };
+  // Give every player in a match a banner. nations = the nation of each player, in order.
+  D.teamsFor = function (nations) {
+    const used = {}, out = [];
+    for (const n of nations) {
+      let k = D.nationColour[n];
+      if (used[k]) k = !used.green ? 'green' : ['blue', 'red', 'gold'].find(c => !used[c]);
+      used[k] = true; out.push(Object.assign({ nation: n }, D.palette[k]));
+    }
+    return out;
+  };
+  D.setTeams = function (nations) { D.teams = D.teamsFor(nations); return D.teams; };
+  D.setTeams(['grk', 'rom', 'mac', 'grk']);
 
   D.tips = [
     'Try building more spearmen to stop cavalry.',
