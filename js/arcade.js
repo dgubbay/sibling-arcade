@@ -5,7 +5,7 @@
   const GAMES = [
     { id: 'little-empires', title: 'Little Empires', blurb: 'Build a city, train an army, win the ancient world.', color: '#c8553d', art: 'temple', ready: true,
       css: ['games/little-empires/css/game.css'],
-      js: ['data', 'map', 'sim', 'ai', 'render', 'audio', 'game'].map(f => 'games/little-empires/js/' + f + '.js') },
+      js: ['games/little-empires/art/manifest.js'].concat(['data', 'map', 'sim', 'ai', 'art', 'render', 'audio', 'game'].map(f => 'games/little-empires/js/' + f + '.js')) },
     { id: 'snow-sliders', title: 'Snow Sliders', blurb: 'Sled down the mountain and dodge the snowmen.', color: '#3aa0e6', art: 'sled', next: true },
     { id: 'flap-flap', title: 'Flap Flap!', blurb: 'Tap to flap through the gaps.', color: '#3ddbb4', art: 'wing' },
     { id: 'slingshot-castle', title: 'Slingshot Castle', blurb: 'Pull back, let go, knock the towers down.', color: '#ff8a3d', art: 'sling' },

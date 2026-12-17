@@ -39,6 +39,8 @@ python3 -m http.server 8000
 ## Layout
 
 - `index.html`, `css/`, `js/`: the arcade menu and player picker
-- `games/little-empires/`: the strategy game (`data`, `map`, `sim`, `ai`, `render`, `audio`, `game`)
+- `games/little-empires/js/`: the strategy game (`data`, `map`, `sim`, `ai`, `art`, `render`, `audio`, `game`)
+- `games/little-empires/art/`: illustrated buildings, soldiers, trees and icons, extracted from the design canvas
+- `tools/`: `extract_art.py` and `measure_art.js`, which rebuild `art/` from the design boards
 - `sw.js`, `manifest.webmanifest`, `icons/`: install and offline support
-- `fonts/`: Fredoka and Caesar Dressing (SIL Open Font License)
+- `fonts/`: Fredoka, Cinzel, Barlow and Barlow Condensed (SIL Open Font License)

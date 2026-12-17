@@ -47,6 +47,7 @@
     2: { name: 'City Era', cost: { f: 400, w: 200 }, needAny2: ['barracks', 'granary', 'market'] }
   };
   D.maxEra = 2; // Empire Era arrives with the full game
+  D.palette = { obsidian: '#12151C', slate: '#232B3B', bronze: '#C8963E', bone: '#EDE6D6', crimson: '#B5352A', aegean: '#2F7FC1', olive: '#6E8B3D', papyrus: '#D8C9A3' };
 
   /* ---------- Buildings ---------- */
   D.buildings = {
@@ -214,13 +215,22 @@
     soldier: { name: 'Soldier', gather: 0.8, firstAttack: 600, size: [8, 12], workers: { 1: 11, 2: 18 }, interval: 200, retreatAt: 0, maxArmy: 22 }
   };
 
-  // Colour-blind-safe team colours, each with its own banner shape.
-  D.teams = [
-    { name: 'Blue', color: '#1976d2', dark: '#0d47a1', shape: 'circle' },
-    { name: 'Orange', color: '#e8590c', dark: '#a03a00', shape: 'square' },
-    { name: 'Yellow', color: '#e3b505', dark: '#8f7200', shape: 'triangle' },
-    { name: 'Pink', color: '#c2559b', dark: '#7d2f62', shape: 'star' }
-  ];
+  // Banners: a colour plus a shape, so colour-blind players can tell teams apart.
+  // Each nation flies its own; when a nation is picked twice, the later players get the spare banners.
+  D.teams = {
+    grk: { name: 'Blue', color: '#2F7FC1', dark: '#174A78', shape: 'circle', art: 'banner_grk' },
+    rom: { name: 'Red', color: '#B5352A', dark: '#6E1B14', shape: 'square', art: 'banner_rom' },
+    mac: { name: 'Gold', color: '#D9A62E', dark: '#7C5519', shape: 'star', art: 'banner_mac' },
+    alt: { name: 'Green', color: '#2E9C7C', dark: '#145C47', shape: 'triangle', art: 'banner_alt' },
+    alt2: { name: 'Purple', color: '#8B5FBF', dark: '#4B2E73', shape: 'diamond', art: 'banner_alt' },
+    alt3: { name: 'White', color: '#D9D2C0', dark: '#7A7362', shape: 'cross', art: 'banner_alt' }
+  };
+  D.teamOf = function (player) { return D.teams[player.banner] || D.teams[player.nation]; };
+  D.assignBanners = function (players) {
+    const used = {}, spare = ['alt', 'alt2', 'alt3'];
+    for (const p of players) { if (p.banner) used[p.banner] = 1; }
+    for (const p of players) { if (p.banner) continue; p.banner = used[p.nation] ? spare.find(k => !used[k]) || 'alt3' : p.nation; used[p.banner] = 1; }
+  };
 
   D.tips = [
     'Try building more spearmen to stop cavalry.',

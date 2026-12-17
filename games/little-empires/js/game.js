@@ -8,19 +8,17 @@
   let settings, cards, setup, screen = '', panelSig = '', secTimer = 0, saveTimer = 0, miniTimer = 0, stepIdx = -1, warn = null, lastAttackAlert = -99;
   const pts = new Map(); let gesture = null, lastTap = { t: 0, type: '' };
 
+  const art = n => LE.art.url(n);
   const ICON = {
-    food: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="10" ry="6.5" fill="#d9963f"/><path d="M7 12l2 3M11.5 11l2 3M16 12l2 3" stroke="#8a5a20" stroke-width="1.6" stroke-linecap="round"/></svg>',
-    wood: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="5" fill="#9a6a3d"/><ellipse cx="18" cy="12" rx="3.4" ry="4.6" fill="#e2b77c"/><ellipse cx="18" cy="12" rx="1.4" ry="2" fill="#9a6a3d"/></svg>',
-    gold: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#f7c531"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#c99400" stroke-width="1.6"/></svg>',
-    iron: '<svg viewBox="0 0 24 24"><path d="M6 8h12l4 9H2z" fill="#5b646c"/><path d="M6 8h12l1.4 3H4.6z" fill="#87929b"/></svg>',
-    stone: '<svg viewBox="0 0 24 24"><path d="M3 16l3-8 7-3 7 4 1 8-6 3H7z" fill="#c9c9c2"/><path d="M6 8l7-3 2 6-7 2z" fill="#e6e6e0"/></svg>',
-    pop: '<svg viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5" fill="#f3c9a3"/><path d="M3.5 22c0-6 3.6-9 8.5-9s8.5 3 8.5 9z" fill="#1976d2"/></svg>'
+    food: '<img src="' + art('i_food') + '" alt="">', wood: '<img src="' + art('i_wood') + '" alt="">', gold: '<img src="' + art('i_gold') + '" alt="">',
+    iron: '<img src="' + art('i_iron') + '" alt="">', stone: '<img src="' + art('i_stone') + '" alt="">'
   };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $ = sel => root.querySelector(sel);
   const me = () => g.state.players[g.state.human];
-  function costHTML(c, p) { return Object.keys(c).map(k => '<span class="c' + (p && p.res[D.costKeys[k]] < c[k] ? ' short' : '') + '">' + ICON[D.costKeys[k]] + c[k] + '</span>').join(''); }
   function govName(p) { return D.nations[p.nation].govName; }
+  const team = o => R.team(o);
+  const banner = o => '<img src="' + art(team(o).art) + '" alt="">';
   function bName(b, p) { return b === 'gov' ? govName(p) : D.buildings[b].name; }
 
   /* ---------- storage ---------- */
@@ -41,9 +39,11 @@
     setup = { nation: 'grk', rivals: [{ nation: 'rom', diff: 'recruit' }], startRes: 'normal', speed: 1, peace: 0 };
     root.innerHTML = '<div class="le"></div>';
     root.firstChild.addEventListener('click', onClick);
+    setScreen('load', '<div class="le-screen le-load"><h1 class="forged" style="font-size:44px">Little Empires</h1><div class="well track"><b></b></div><p class="lab">Loading the artwork</p></div>');
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('resize', resize);
-    showTitle();
+    const mine = root;
+    LE.art.load(f => { const b = mine.querySelector('.le-load .track b'); if (b) b.style.width = Math.round(f * 100) + '%'; }).then(() => { if (root === mine && screen === 'load') showTitle(); });
   }
   function stop() {
     saveGame(); cancelAnimationFrame(raf); raf = 0; g = null;
@@ -57,55 +57,75 @@
   function showTitle() {
     cancelAnimationFrame(raf); raf = 0; g = null;
     const has = !!arcade.store.get('le.save.' + arcade.player.id);
-    setScreen('title', '<div class="le-title"><div class="le-card">' +
-      '<p class="le-kicker">340 to 146 BC</p><h1>Little Empires</h1><p class="le-sub">Age of Heroes</p>' +
-      '<div class="le-leader"><img src="' + arcade.player.img + '" alt=""><p>Leader: <strong>' + esc(arcade.player.name) + '</strong></p></div>' +
-      '<div class="le-menu">' +
-      (has ? '<button class="le-btn big" data-act="continue">Continue</button>' : '') +
-      '<button class="le-btn big' + (has ? ' alt' : '') + '" data-act="new">New match</button>' +
-      '<button class="le-btn alt" data-act="book">History Book <i>' + cards.length + '</i></button>' +
-      '<button class="le-btn plain" data-act="exit">Back to the arcade</button></div></div></div>');
+    setScreen('title', '<div class="le-screen le-title" style="background-image:url(' + art('scene_title') + ')">' +
+      '<h1 class="forged">Little<br>Empires</h1><p class="sub">Age of Heroes</p>' +
+      '<div class="menu">' +
+      (has ? '<button class="le-btn gold big" data-act="continue">▶ Continue</button><button class="le-btn" data-act="new">New match</button>'
+        : '<button class="le-btn gold big" data-act="new">▶ Play</button>') +
+      '<button class="le-btn" data-act="book">History Book <i>' + cards.length + '</i></button>' +
+      '<button class="le-btn" data-act="settings">Settings</button>' +
+      '<button class="le-btn small" data-act="exit">‹ Back to the arcade</button></div>' +
+      '<div class="leader"><img src="' + arcade.player.img + '" alt=""><span>Leader: <strong>' + esc(arcade.player.name) + '</strong></span></div>' +
+      '<p class="foot">Kingdom of Macedon · Roman Republic · Greek city-states · Plays fully offline</p></div>');
   }
-  function seg(key, opts, cur, idx) {
-    return '<div class="le-seg">' + opts.map(o => '<button data-act="set" data-k="' + key + '" data-v="' + o[0] + '"' + (idx != null ? ' data-i="' + idx + '"' : '') + (String(cur) === String(o[0]) ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
+  function seg(key, opts, cur, idx, cls) {
+    return '<div class="le-seg ' + (cls || '') + '">' + opts.map(o => '<button data-act="set" data-k="' + key + '" data-v="' + o[0] + '"' + (idx != null ? ' data-i="' + idx + '"' : '') + (String(cur) === String(o[0]) ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
+  }
+  function toggles() {
+    const tg = (k, label) => '<button class="le-tog' + (settings[k] ? ' on' : '') + '" data-act="toggle" data-k="' + k + '"><span>' + label + '</span><b>' + (settings[k] ? 'On' : 'Off') + '</b></button>';
+    return tg('sound', 'Sounds') + tg('speak', 'Read the advisor aloud') + tg('autoGather', 'New workers find a job by themselves') + tg('warnings', 'Warn me 30 seconds before an attack');
+  }
+  function showSettings() {
+    setScreen('settings', '<div class="le-screen"><div class="le-head"><button class="le-btn small" data-act="title">‹ Back</button><h2 class="forged">Settings</h2><span class="rule"></span></div>' +
+      '<div class="pnl le-modal" style="align-self:center">' + toggles() + '</div></div>');
   }
   function showSetup() {
-    const hero = { grk: 'grk_hoplite', rom: 'rom_hastatus', mac: 'mac_phalangite' };
-    const nat = Object.keys(D.nations).map(id => { const n = D.nations[id]; return '<button class="le-nation' + (setup.nation === id ? ' on' : '') + '" data-act="set" data-k="nation" data-v="' + id + '">' +
-      '<img src="' + R.iconURL('u', hero[id], 0) + '" alt=""><span class="n">' + n.short + '</span><span class="lv">' + n.level + '</span><span class="st">' + n.style + '</span><span class="bo">' + n.bonus + '</span></button>'; }).join('');
-    const natOpts = Object.keys(D.nations).map(id => [id, D.nations[id].short]);
-    const riv = setup.rivals.map((r, i) => '<div class="le-rival"><span class="dot" style="background:' + D.teams[i + 1].color + '"></span>' +
-      seg('rn', natOpts, r.nation, i) + seg('rd', [['recruit', 'Recruit (easy)'], ['soldier', 'Soldier (harder)']], r.diff, i) + '</div>').join('');
-    setScreen('setup', '<div class="le-setup"><div class="le-card wide"><h2>Set up your match</h2>' +
-      '<h3>Pick your nation</h3><div class="le-nations">' + nat + '</div>' +
-      '<h3>Rivals</h3>' + seg('count', [[1, '1 rival'], [2, '2 rivals'], [3, '3 rivals']], setup.rivals.length) + riv +
-      '<div class="le-row"><div><h3>Starting supplies</h3>' + seg('startRes', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], setup.startRes) + '</div>' +
-      '<div><h3>Game speed</h3>' + seg('speed', [[0, 'Slow'], [1, 'Normal'], [2, 'Fast']], setup.speed) + '</div>' +
-      '<div><h3>Peace time (no rival attacks)</h3>' + seg('peace', [[0, 'Off'], [300, '5 min'], [600, '10 min'], [900, '15 min']], setup.peace) + '</div></div>' +
-      '<p class="le-mapnote"><strong>Map: ' + D.maps.thessaly.name + '.</strong> ' + D.maps.thessaly.card + '</p>' +
-      '<div class="le-menu rowm"><button class="le-btn plain" data-act="title">Back</button><button class="le-btn big" data-act="go">Start the match</button></div></div></div>');
+    const list = [{ nation: setup.nation }].concat(setup.rivals.map(r => ({ nation: r.nation }))); D.assignBanners(list);
+    const bimg = k => '<img src="' + art(D.teams[k].art) + '" alt="">';
+    const nat = ['grk', 'rom', 'mac'].map(id => { const n = D.nations[id]; return '<button class="le-nation' + (setup.nation === id ? ' on' : '') + '" data-act="set" data-k="nation" data-v="' + id + '">' + bimg(id) +
+      '<span class="n">' + n.name + '</span><span class="st">' + n.style + '</span><span class="lv">' + n.level + '</span></button>'; }).join('');
+    const riv = setup.rivals.map((r, i) => '<div class="well le-rival"><div class="who">' + bimg(list[i + 1].banner) + '<button class="name" data-act="rivalnation" data-i="' + i + '">' + D.nations[r.nation].name + '<small>tap to change</small></button>' +
+      (setup.rivals.length > 1 ? '<button class="rm" data-act="rivalremove" data-i="' + i + '" aria-label="Remove this opponent">×</button>' : '') + '</div>' +
+      seg('rd', [['recruit', 'Recruit'], ['soldier', 'Soldier']], r.diff, i) + '</div>').join('');
+    const opt = (label, html) => '<div class="le-opt"><span class="lab">' + label + '</span>' + html + '</div>';
+    const m = D.maps.thessaly, mine = D.nations[setup.nation];
+    setScreen('setup', '<div class="le-screen le-setup"><div class="le-head"><button class="le-btn small" data-act="title">‹ Back</button><h2 class="forged">Match setup</h2><span class="rule"></span></div>' +
+      '<div class="le-cols">' +
+      '<section class="pnl le-col"><h3 class="sect">Your nation</h3>' + nat + '<div class="well le-note"><span class="lab">Nation bonus</span>' + mine.bonus + '</div></section>' +
+      '<section class="pnl le-col"><h3 class="sect">Map</h3><div class="well le-map"><img src="' + art('map_thessaly') + '" alt=""><span class="n">' + m.name + '</span><span class="lv">Beginner</span></div>' +
+      '<div class="well le-note"><span class="lab">' + m.name + '</span>' + m.tip + ' ' + m.card + '</div></section>' +
+      '<section class="pnl le-col"><h3 class="sect">Opponents</h3>' + riv + (setup.rivals.length < 3 ? '<button class="le-add" data-act="rivaladd">+ Add opponent</button>' : '') +
+      opt('Game speed', seg('speed', [[0, 'Slow'], [1, 'Normal'], [2, 'Fast']], setup.speed)) +
+      opt('Resources', seg('startRes', [['low', 'Low'], ['normal', 'Normal'], ['high', 'High']], setup.startRes)) +
+      opt('Peace timer', seg('peace', [[0, 'Off'], [300, '5'], [600, '10'], [900, '15 min']], setup.peace)) + '</section></div>' +
+      '<div class="pnl le-startbar"><p>' + mine.short + ' · ' + m.name + ' · ' + setup.rivals.length + (setup.rivals.length > 1 ? ' opponents' : ' opponent') + ' · Conquest</p><button class="le-btn gold big" data-act="go">Start match</button></div></div>');
   }
+  // The History Book shows each nation's own artwork, whoever is playing right now.
+  function cardOwner(nat) { const k = ['grk', 'rom', 'mac'].indexOf(nat); return k < 0 ? 0 : k; }
   function cardList() {
     const list = [];
-    for (const id in D.nations) list.push({ id: 'n:' + id, name: D.nations[id].name, text: D.nations[id].card, img: '' });
-    list.push({ id: 'm:thessaly', name: D.maps.thessaly.name, text: D.maps.thessaly.card, img: '' });
-    for (const id in D.units) list.push({ id: 'u:' + id, name: D.units[id].name, text: D.units[id].card, img: R.iconURL('u', id, 0) });
-    for (const id of D.buildMenu) list.push({ id: 'b:' + id, name: D.buildings[id].name, text: D.buildings[id].card, img: R.iconURL('b', id, 0, 2) });
+    for (const id in D.nations) list.push({ id: 'n:' + id, kind: 'Nation', name: D.nations[id].name, text: D.nations[id].card, pic: '<img src="' + art(D.teams[id].art) + '" alt="" style="width:44px;height:55px">' });
+    list.push({ id: 'm:thessaly', kind: 'Map', name: D.maps.thessaly.name, text: D.maps.thessaly.card, pic: '<img src="' + art('map_thessaly') + '" alt="" style="width:150px;border-radius:3px">' });
+    for (const id in D.units) list.push({ id: 'u:' + id, kind: 'Unit', name: D.units[id].name, text: D.units[id].card, pic: R.icon('u', id, cardOwner(id.slice(0, 3)), 84) });
+    for (const id of D.buildMenu) list.push({ id: 'b:' + id, kind: 'Building', name: D.buildings[id].name, text: D.buildings[id].card, pic: R.icon('b', id, 0, 96) });
     return list;
   }
   function showBook() {
+    cancelAnimationFrame(raf); raf = 0; g = null;
+    R.reset({ state: { players: [{ nation: 'grk' }, { nation: 'rom' }, { nation: 'mac' }] } });
     const list = cardList(), n = list.filter(c => cards.indexOf(c.id) >= 0).length;
-    setScreen('book', '<div class="le-book"><div class="le-card wide"><h2>History Book</h2><p class="le-count">' + n + ' of ' + list.length + ' cards collected. Train units, build buildings and win matches to find the rest.</p><div class="le-cards">' +
-      list.map(c => cards.indexOf(c.id) >= 0 ? '<article class="le-hc">' + (c.img ? '<img src="' + c.img + '" alt="">' : '<span class="scroll"></span>') + '<h4>' + esc(c.name) + '</h4><p>' + esc(c.text) + '</p></article>'
-        : '<article class="le-hc locked"><span class="q">?</span><h4>Not found yet</h4></article>').join('') +
-      '</div><div class="le-menu rowm"><button class="le-btn big" data-act="title">Back</button></div></div></div>');
+    setScreen('book', '<div class="le-screen"><div class="le-head"><button class="le-btn small" data-act="title">‹ Back</button><h2 class="forged">History Book</h2>' +
+      '<div class="le-progress">' + n + ' of ' + list.length + ' cards<span class="well track"><b style="width:' + Math.round(n / list.length * 100) + '%"></b></span></div></div>' +
+      '<div class="le-cards">' + list.map(c => cards.indexOf(c.id) >= 0 ? '<article class="papyrus le-hc"><span class="k">' + c.kind + '</span><span class="pic">' + c.pic + '</span><h4>' + esc(c.name) + '</h4><p>' + esc(c.text) + '</p></article>'
+        : '<article class="le-hc locked"><b>?</b><span>' + c.kind + ' card<br>not found yet</span></article>').join('') + '</div></div>');
   }
 
   /* ---------- the match ---------- */
   function newMatch() {
     const players = [{ name: arcade.player.name, nation: setup.nation }].concat(setup.rivals.map(r => ({ name: D.nations[r.nation].short, nation: r.nation, isAI: true, diff: r.diff })));
     g = S.newGame({ seed: (Math.random() * 2e9) | 0, players, startRes: setup.startRes, speed: +setup.speed, peace: +setup.peace, assists: { autoGather: settings.autoGather, warnings: settings.warnings } });
-    unlock('n:' + setup.nation); unlock('m:thessaly');
+    R.reset(g);
+    for (const id of ['n:' + setup.nation, 'm:thessaly', 'b:gov', 'u:worker', 'u:scout']) unlock(id);
     enterPlay(true);
   }
   function continueMatch() {
@@ -114,18 +134,21 @@
     enterPlay(false);
   }
   function enterPlay(fresh) {
-    R.reset();
+    R.reset(g); R.prewarm(g);
     const p = me();
     setScreen('play', '<div class="le-play"><canvas class="le-cv"></canvas>' +
-      '<div class="le-top">' + D.resources.map(r => '<div class="le-res" data-r="' + r + '" title="' + D.resNames[r] + '">' + ICON[r] + '<b>0</b></div>').join('') +
-      '<div class="le-res" data-r="pop" title="People">' + ICON.pop + '<b>0</b></div><div class="le-era"></div><div class="le-clock">0:00</div><span class="grow"></span>' +
+      '<div class="le-top"><div class="le-bar">' + D.resources.map(r => '<div class="le-res" data-r="' + r + '"><span class="tile">' + ICON[r] + '</span><span class="num"><b>0</b><em>' + D.resNames[r] + '</em></span></div>').join('') +
+      '<i class="sep"></i><div class="le-res" data-r="pop"><span class="num"><b>0</b><em>Pop</em></span></div><i class="sep"></i><div class="le-era"></div></div><span class="grow"></span>' +
+      '<div class="le-seg speed">' + SPEED_NAMES.map((n, i) => '<button data-act="speed" data-v="' + i + '">' + n + '</button>').join('') + '</div>' +
       '<button class="le-hb" data-act="zoomout" aria-label="Zoom out">−</button><button class="le-hb" data-act="zoomin" aria-label="Zoom in">+</button>' +
-      '<button class="le-hb txt" data-act="speed"></button><button class="le-hb txt" data-act="pause">Pause</button></div>' +
-      '<div class="le-advisor" data-act="advisor"><img src="' + arcade.player.img + '" alt=""><div class="bubble"><p></p></div></div>' +
+      '<button class="le-hb pause" data-act="pause" aria-label="Pause"><i></i><i></i></button></div>' +
       '<div class="le-warn" hidden><span class="arrow">➤</span><p></p></div><div class="le-toasts"></div>' +
-      '<div class="le-mini"><canvas width="232" height="116"></canvas></div><div class="le-panel" hidden></div>' +
-      '<div class="le-side"><button class="le-sb" data-act="idle"><span>Idle workers</span><i>0</i></button><button class="le-sb" data-act="army"><span>Rally army</span><i>0</i></button><button class="le-sb" data-act="box"><span>Select area</span></button></div>' +
-      '<div class="le-placebar" hidden><p></p><button class="le-btn" data-act="placeok">Build here</button><button class="le-btn plain" data-act="placecancel">Cancel</button></div>' +
+      '<div class="le-mini"><h4>' + D.maps.thessaly.name + '</h4><div class="well"><canvas width="216" height="125"></canvas></div></div>' +
+      '<div class="le-dock"><div class="le-advisor" data-act="advisor"><img src="' + arcade.player.img + '" alt=""><b>Advisor:</b><p></p></div>' +
+      '<div class="le-panel" hidden></div><div class="le-placebar" hidden><p></p><button class="le-btn gold small" data-act="placeok">Build here</button><button class="le-btn small" data-act="placecancel">Cancel</button></div></div>' +
+      '<div class="le-side"><button class="le-sq box" data-act="box"><div class="face"></div><span>Select area</span></button>' +
+      '<button class="le-sq idle" data-act="idle"><div class="face"><img src="' + art('i_idle') + '" alt=""></div><i>0</i><span>Idle worker</span></button>' +
+      '<button class="le-sq rally" data-act="army"><div class="face"><img src="' + art('i_rally') + '" alt=""></div><i>0</i><span>Rally army</span></button></div>' +
       '<div class="le-over" hidden></div></div>');
     cv = $('.le-cv'); c2d = cv.getContext('2d'); mini = $('.le-mini canvas'); miniCtx = mini.getContext('2d');
     ui = { sel: [], selSet: new Set(), mode: '', place: null, box: null, boxMode: false, rally: null, ping: null, alerts: [], give: '' };
@@ -133,11 +156,12 @@
     view = { cx: gv.x + 1.5, cy: gv.y + 1.5, z: ZOOMS[1], w: 100, h: 100, dpr: 1 };
     paused = false; acc = 0; lastT = performance.now(); panelSig = ''; stepIdx = -1; warn = null; secTimer = 0; saveTimer = D.tuning.autosaveEvery; miniTimer = 0;
     resize(); bindInput();
-    const hud = $('.le-play'); hud.addEventListener('pointerdown', onHud);
-    $('.le-hb[data-act=speed]').textContent = SPEED_NAMES[g.state.speed];
+    $('.le-play').addEventListener('pointerdown', onHud);
+    setSpeed(g.state.speed);
     if (fresh) say(D.maps.thessaly.tip + ' ' + advisorText(0), true); else updateAdvisor(true);
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
   }
+  function setSpeed(v) { g.state.speed = v; root.querySelectorAll('.le-seg.speed button').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); }
   function resize() {
     if (!cv || screen !== 'play') return;
     const r = cv.getBoundingClientRect(); view.dpr = Math.min(2, window.devicePixelRatio || 1); view.w = r.width; view.h = r.height;
@@ -147,9 +171,8 @@
     paused = v; if (!g || screen !== 'play') return;
     const o = $('.le-over');
     if (!v) { o.hidden = true; lastT = performance.now(); return; }
-    const tg = (k, label) => '<button class="le-tog' + (settings[k] ? ' on' : '') + '" data-act="toggle" data-k="' + k + '"><span>' + label + '</span><b>' + (settings[k] ? 'On' : 'Off') + '</b></button>';
-    o.hidden = false; o.innerHTML = '<div class="le-card"><h2>Paused</h2><div class="le-togs">' + tg('sound', 'Sounds') + tg('speak', 'Read the advisor aloud') + tg('autoGather', 'New workers find a job by themselves') + tg('warnings', 'Warn me 30 seconds before an attack') + '</div>' +
-      '<div class="le-menu"><button class="le-btn big" data-act="resume">Keep playing</button><button class="le-btn alt" data-act="savequit">Save and leave</button><button class="le-btn plain" data-act="giveup">Give up this match</button></div></div>';
+    o.hidden = false; o.innerHTML = '<div class="pnl le-modal"><h2 class="forged">Paused</h2>' + toggles() +
+      '<div class="le-menu"><button class="le-btn gold big" data-act="resume">Keep playing</button><button class="le-btn" data-act="savequit">Save and leave</button><button class="le-btn small" data-act="giveup">Give up this match</button></div></div>';
   }
 
   /* ---------- little messages ---------- */
@@ -160,7 +183,7 @@
     while (box.children.length > 3) box.removeChild(box.firstChild);
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 3200);
   }
-  function say(text, quiet) { const b = $('.le-advisor .bubble p'); if (!b) return; b.textContent = text; $('.le-advisor').classList.remove('min'); if (!quiet) A.play('card', 500); A.say(text); }
+  function say(text, quiet) { const b = $('.le-advisor p'); if (!b) return; b.textContent = text; $('.le-advisor').classList.remove('min'); if (!quiet) A.play('card', 500); A.say(text); }
   function needMsg(r) {
     if (r.err === 'res') return 'Not enough ' + D.resNames[r.res] + '.';
     if (r.err === 'pop') return 'Your town is full. Build a House first.';
@@ -302,41 +325,43 @@
 
   /* ---------- the bottom panel ---------- */
   function stat(label, v) { return '<span class="s"><em>' + label + '</em>' + v + '</span>'; }
+  function costHTML(c, p) { return Object.keys(c).map(k => '<span class="c' + (p && p.res[D.costKeys[k]] < c[k] ? ' short' : '') + '">' + ICON[D.costKeys[k]] + c[k] + '</span>').join(''); }
   function panelHTML() {
-    const p = me(), sel = selEnts();
+    const p = me(), sel = selEnts(), human = g.state.human;
     if (ui.place) return '';
+    const head = (pic, name, sub, hp, hpText, info) => '<div class="ph"><div class="pic">' + pic + '</div><div class="pt"><h3>' + esc(name) + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') +
+      (hp != null ? '<div class="hp"><span><i style="width:' + Math.round(hp * 100) + '%"></i></span>' + hpText + '</div>' : '') + '</div>' +
+      (info ? '<button class="i" data-act="info" data-id="' + info + '" aria-label="History Card">i</button>' : '') + '<button class="x" data-act="desel" aria-label="Close">×</button></div>';
     if (ui.mode === 'build') {
-      return '<div class="ph"><h3>Build</h3><button class="x" data-act="closebuild" aria-label="Close">×</button></div><div class="grid">' +
+      return '<div class="ph"><div class="pt"><h3>Build</h3></div><button class="x" data-act="closebuild" aria-label="Close">×</button></div><div class="grid">' +
         D.buildMenu.map(t => { const d = D.buildings[t], c = D.cost(d, p), locked = d.era > p.era;
-          return '<button class="pb' + (locked ? ' locked' : !S.canAfford(p, c) ? ' poor' : '') + '" data-act="place" data-t="' + t + '"><img src="' + R.iconURL('b', t, 0, Math.max(p.era, d.era)) + '" alt=""><span class="n">' + bName(t, p) + '</span><span class="cost">' + (locked ? 'City Era' : costHTML(c, p)) + '</span></button>'; }).join('') + '</div>';
+          return '<button class="pb' + (locked ? ' locked' : !S.canAfford(p, c) ? ' poor' : '') + '" data-act="place" data-t="' + t + '">' + R.icon('b', t, human, 52) + '<span class="n">' + bName(t, p) + '</span><span class="cost">' + (locked ? 'City Era' : costHTML(c, p)) + '</span></button>'; }).join('') + '</div>';
     }
     if (!sel.length) return '';
-    const e = sel[0], human = g.state.human;
-    const head = (img, name, sub, hp, info) => '<div class="ph">' + (img ? '<img src="' + img + '" alt="">' : '') + '<div class="pt"><h3>' + esc(name) + '</h3>' + (sub ? '<p>' + sub + '</p>' : '') + (hp != null ? '<div class="hp"><i style="width:' + Math.round(hp * 100) + '%"></i></div>' : '') + '</div>' +
-      (info ? '<button class="i" data-act="info" data-id="' + info + '" aria-label="History Card">i</button>' : '') + '<button class="x" data-act="desel" aria-label="Close">×</button></div>';
+    const e = sel[0];
     if (e.k === 'u') {
       const d = D.units[e.t], mine = e.o === human, same = sel.every(x => x.t === e.t);
       const hp = sel.reduce((a, x) => a + x.hp / D.units[x.t].hp, 0) / sel.length;
       let sub = same ? (D.strongVs[d.cls] ? 'Strong against: ' + D.strongVs[d.cls] : d.cls === 'worker' ? 'Gathers, builds and repairs' : 'Fast explorer') : sel.length + ' units';
-      if (!mine) sub = D.teams[e.o].name + ' team';
-      let h = head(R.iconURL('u', e.t, e.o), (sel.length > 1 && same ? sel.length + ' × ' : '') + (same ? d.name : 'Mixed group'), sub, hp, 'u:' + e.t);
+      if (!mine) sub = team(e.o).name + ' team';
+      let h = head(R.icon('u', e.t, e.o, 76), (sel.length > 1 && same ? sel.length + ' × ' : '') + (same ? d.name : 'Mixed group'), sub, hp, sel.length === 1 ? Math.ceil(e.hp) + ' / ' + d.hp : '', 'u:' + e.t);
       if (mine) {
         h += '<div class="acts">';
-        if (sel.some(x => x.t === 'worker')) h += '<button class="le-btn" data-act="buildmenu">Build</button>';
-        if (sel.some(x => x.t === 'scout')) h += '<button class="le-btn" data-act="explore">Explore</button>';
-        h += '<button class="le-btn plain" data-act="stopunits">Stop</button></div>';
+        if (sel.some(x => x.t === 'worker')) h += '<button class="le-btn gold small" data-act="buildmenu">Build</button>';
+        if (sel.some(x => x.t === 'scout')) h += '<button class="le-btn gold small" data-act="explore">Explore</button>';
+        h += '<button class="le-btn small" data-act="stopunits">Stop</button></div>';
         h += '<p class="hint">' + (sel.some(x => x.t === 'worker') ? 'Tap a tree, bush, rocks or a farm to work there.' : 'Tap the map to walk there. Tap a rival to attack.') + '</p>';
       }
       return h;
     }
-    if (e.k === 'r') { const d = D.nodes[e.t]; return head('', d.name, D.resNames[d.res] + ' left: ' + Math.ceil(e.amt), null, null) + '<p class="hint">Tap a worker, then tap this to gather.</p>'; }
+    if (e.k === 'r') { const d = D.nodes[e.t]; return head(ICON[d.res].replace('<img', '<img style="width:52px;height:52px"'), d.name, D.resNames[d.res] + ' left: ' + Math.ceil(e.amt), null, '', null) + '<p class="hint">Tap a worker, then tap this to gather.</p>'; }
     const d = D.buildings[e.t], owner = g.state.players[e.o], mine = e.o === human;
-    let h = head(R.iconURL('b', e.t, e.o, owner.era), bName(e.t, owner), mine ? (e.done ? '' : 'Being built: ' + Math.round(e.prog * 100) + '%') : D.teams[e.o].name + ' team', e.hp / d.hp, 'b:' + e.t);
+    let h = head(R.icon('b', e.t, e.o, 76), bName(e.t, owner), mine ? (e.done ? '' : 'Being built: ' + Math.round(e.prog * 100) + '%') : team(e.o).name + ' team', e.hp / d.hp, Math.ceil(e.hp) + ' / ' + d.hp, 'b:' + e.t);
     if (!mine) return h + '<p class="hint">Tap your soldiers, then tap this to attack it.</p>';
-    if (!e.done) return h + '<p class="hint">Tap a worker, then tap this building to help build it.</p><div class="acts"><button class="le-btn plain" data-act="demolish">Cancel building</button></div>';
+    if (!e.done) return h + '<p class="hint">Tap a worker, then tap this building to help build it.</p><div class="acts"><button class="le-btn small" data-act="demolish">Cancel building</button></div>';
     h += '<div class="grid">';
     for (const id of D.trainList(d, p)) { const u = D.units[id], c = D.cost(u, p), locked = u.era > p.era;
-      h += '<button class="pb' + (locked ? ' locked' : !S.canAfford(p, c) ? ' poor' : '') + '" data-act="train" data-t="' + id + '"><img src="' + R.iconURL('u', id, 0) + '" alt=""><span class="n">' + u.name + '</span><span class="cost">' + (locked ? 'City Era' : costHTML(c, p)) + '</span></button>'; }
+      h += '<button class="pb' + (locked ? ' locked' : !S.canAfford(p, c) ? ' poor' : '') + '" data-act="train" data-t="' + id + '">' + R.icon('u', id, human, 52) + '<span class="n">' + u.name + '</span><span class="cost">' + (locked ? 'City Era' : costHTML(c, p)) + '</span></button>'; }
     for (const id of d.research || []) { const t = D.tech[id], c = D.cost(t, p), have = p.tech[id], busy = g.rt.bldgs.some(b => b.o === p.id && b.q.some(q => q.tech === id));
       h += '<button class="pb tech' + (have || busy ? ' locked' : !S.canAfford(p, c) ? ' poor' : '') + '" data-act="tech" data-t="' + id + '"><span class="n">' + t.name + '</span><span class="d">' + t.desc + '</span><span class="cost">' + (have ? 'Done' : busy ? 'Working…' : costHTML(c, p)) + '</span></button>'; }
     if (e.t === 'gov' && p.era < D.maxEra) { const c = D.eras[p.era + 1].cost, r = S.eraReady(g, p);
@@ -344,15 +369,15 @@
     h += '</div>';
     if (d.market) {
       const T = D.tuning;
-      h += '<div class="market"><p>Swap ' + T.marketGive + ' of one thing for ' + T.marketGet + ' of another.</p><div class="mrow"><em>Give</em>' + D.resources.map(r => '<button class="mb' + (ui.give === r ? ' on' : '') + (p.res[r] < T.marketGive ? ' poor' : '') + '" data-act="give" data-r="' + r + '">' + ICON[r] + '</button>').join('') + '</div>' +
-        '<div class="mrow"><em>Get</em>' + D.resources.map(r => '<button class="mb' + (!ui.give || ui.give === r ? ' poor' : '') + '" data-act="get" data-r="' + r + '">' + ICON[r] + '</button>').join('') + '</div></div>';
+      h += '<div class="market"><p>Swap ' + T.marketGive + ' of one thing for ' + T.marketGet + ' of another.</p><div class="mrow"><em>Give</em>' + D.resources.map(r => '<button class="mb' + (ui.give === r ? ' on' : '') + (p.res[r] < T.marketGive ? ' poor' : '') + '" data-act="give" data-r="' + r + '" aria-label="Give ' + r + '">' + ICON[r] + '</button>').join('') + '</div>' +
+        '<div class="mrow"><em>Get</em>' + D.resources.map(r => '<button class="mb' + (!ui.give || ui.give === r ? ' poor' : '') + '" data-act="get" data-r="' + r + '" aria-label="Get ' + r + '">' + ICON[r] + '</button>').join('') + '</div></div>';
     }
-    if (e.q.length) h += '<div class="queue">' + e.q.map((q, i) => '<button class="q" data-act="cancelq" data-i="' + i + '" aria-label="Cancel">' + (q.u ? '<img src="' + R.iconURL('u', q.u, 0) + '" alt="">' : '<span>' + (q.era ? 'Era' : 'Up') + '</span>') + (i === 0 ? '<i class="bar"><b></b></i>' : '') + '</button>').join('') + '<span class="qh">Tap to cancel</span></div>';
+    if (e.q.length) h += '<div class="queue"><span class="lab">Training:</span>' + e.q.map((q, i) => '<button class="q" data-act="cancelq" data-i="' + i + '" aria-label="Cancel">' + (q.u ? R.icon('u', q.u, human, 46) : '<span>' + (q.era ? 'Era' : 'Up') + '</span>') + (i === 0 ? '<i class="bar"><b></b></i>' : '') + '</button>').join('') + '<span class="hint">Tap one to cancel</span></div>';
     else if (d.trains) h += '<p class="hint">Tap the map to set where new units walk to.</p>';
     else if (d.heal) h += '<p class="hint">Heals your units nearby.</p>';
     else if (e.t === 'farm') h += '<p class="hint">Tap a worker, then tap the farm to grow food here.</p>';
     else if (d.drop && e.t !== 'gov') h += '<p class="hint">Workers bring ' + d.drop.map(r => D.resNames[r].toLowerCase()).join(', ') + ' here.</p>';
-    if (e.t !== 'gov' && !e.q.length) h += '<div class="acts"><button class="le-btn plain small" data-act="demolish">Knock down</button></div>';
+    if (e.t !== 'gov' && !e.q.length) h += '<div class="acts"><button class="le-btn small" data-act="demolish">Knock down</button></div>';
     return h;
   }
   function updatePanel() {
@@ -366,17 +391,16 @@
   function updateTop() {
     const p = me();
     for (const r of D.resources) $('.le-res[data-r=' + r + '] b').textContent = Math.floor(p.res[r]);
-    const pop = $('.le-res[data-r=pop]'); pop.querySelector('b').textContent = p.pop + '/' + p.popCap; pop.classList.toggle('full', p.pop >= p.popCap);
+    const pop = $('.le-res[data-r=pop]'); pop.querySelector('b').textContent = p.pop + ' / ' + p.popCap; pop.classList.toggle('full', p.pop >= p.popCap);
     const era = g.rt.bldgs.find(b => b.o === p.id && b.q.some(q => q.era));
     $('.le-era').textContent = era ? 'City Era in ' + Math.ceil(era.q.find(q => q.era).tt - era.q.find(q => q.era).t) + ' s' : D.eras[p.era].name;
-    const t = Math.floor(g.state.time); $('.le-clock').textContent = Math.floor(t / 60) + ':' + ('0' + (t % 60)).slice(-2);
-    const idle = S.idleWorkers(g, p.id).length, ib = $('.le-sb[data-act=idle]'); ib.querySelector('i').textContent = idle; ib.classList.toggle('glow', idle > 0);
-    $('.le-sb[data-act=army] i').textContent = S.soldiers(g, p.id).length;
-    $('.le-sb[data-act=box]').classList.toggle('on', ui.boxMode);
+    const idle = S.idleWorkers(g, p.id).length, ib = $('.le-sq.idle'); ib.querySelector('i').textContent = idle; ib.classList.toggle('glow', idle > 0);
+    $('.le-sq.rally i').textContent = S.soldiers(g, p.id).length;
+    $('.le-sq.box').classList.toggle('on', ui.boxMode);
     if (warn) {
       const left = Math.ceil(warn.until - g.state.time), el = $('.le-warn');
       if (left <= -8) { warn = null; el.hidden = true; }
-      else { el.hidden = false; el.querySelector('p').textContent = left > 0 ? D.teams[warn.from].name + ' army is coming! About ' + left + ' seconds away.' : D.teams[warn.from].name + ' army is attacking!';
+      else { el.hidden = false; el.querySelector('p').textContent = left > 0 ? team(warn.from).name + ' army is coming! About ' + left + ' seconds away.' : team(warn.from).name + ' army is attacking!';
         const a = R.toScreen(view, warn.x, warn.y); el.querySelector('.arrow').style.transform = 'rotate(' + Math.atan2(a[1] - view.h / 2, a[0] - view.w / 2) + 'rad)'; }
     }
   }
@@ -395,6 +419,10 @@
       case 'title': showTitle(); break;
       case 'new': showSetup(); break;
       case 'book': showBook(); break;
+      case 'settings': showSettings(); break;
+      case 'rivaladd': if (setup.rivals.length < 3) setup.rivals.push({ nation: ['rom', 'mac', 'grk'][setup.rivals.length % 3], diff: 'recruit' }); showSetup(); break;
+      case 'rivalremove': setup.rivals.splice(+b.dataset.i, 1); showSetup(); break;
+      case 'rivalnation': { const r = setup.rivals[+b.dataset.i], o = ['grk', 'rom', 'mac']; r.nation = o[(o.indexOf(r.nation) + 1) % 3]; showSetup(); break; }
       case 'continue': continueMatch(); break;
       case 'go': newMatch(); break;
       case 'set': {
@@ -406,11 +434,11 @@
       // in the match
       case 'pause': setPaused(true); A.play('tap'); break;
       case 'resume': setPaused(false); break;
-      case 'toggle': { const k = b.dataset.k; settings[k] = !settings[k]; arcade.store.set('le.settings', JSON.stringify(settings)); A.on = settings.sound; A.speak = settings.speak; g.state.assists.autoGather = settings.autoGather; g.state.assists.warnings = settings.warnings; setPaused(true); break; }
+      case 'toggle': { const k = b.dataset.k; settings[k] = !settings[k]; arcade.store.set('le.settings', JSON.stringify(settings)); A.on = settings.sound; A.speak = settings.speak; if (g) { g.state.assists.autoGather = settings.autoGather; g.state.assists.warnings = settings.warnings; setPaused(true); } else showSettings(); break; }
       case 'savequit': saveGame(); showTitle(); break;
       case 'giveup': arcade.store.del('le.save.' + arcade.player.id); showTitle(); break;
       case 'again': showSetup(); break;
-      case 'speed': g.state.speed = (g.state.speed + 1) % 3; b.textContent = SPEED_NAMES[g.state.speed]; A.play('tap'); break;
+      case 'speed': setSpeed(+b.dataset.v); A.play('tap'); break;
       case 'zoomin': case 'zoomout': { let i = 0; ZOOMS.forEach((z, k) => { if (Math.abs(z - view.z) < Math.abs(ZOOMS[i] - view.z)) i = k; }); i = Math.max(0, Math.min(2, i + (a === 'zoomin' ? 1 : -1))); view.z = ZOOMS[i]; A.play('tap'); break; }
       case 'advisor': { const el = $('.le-advisor'); if (el.classList.contains('min')) { el.classList.remove('min'); A.say(el.querySelector('p').textContent); } else el.classList.add('min'); break; }
       case 'idle': { const list = S.idleWorkers(g, human); if (!list.length) { toast('Every worker is busy. Nice!', 'good'); break; }
@@ -439,30 +467,31 @@
     }
   }
   function showCard(id) {
-    const kind = id[0], t = id.slice(2), p = me(); let name, text, img, stats = '';
-    if (kind === 'u') { const d = D.units[t]; name = d.name; text = d.card; img = R.iconURL('u', t, 0);
+    const kind = id[0], t = id.slice(2), p = me(), human = g.state.human; let name, text, pic, stats = '';
+    if (kind === 'u') { const d = D.units[t]; name = d.name; text = d.card; pic = R.icon('u', t, human, 120);
       stats = stat('Health', d.hp) + stat('Attack', d.atk) + stat('Armor', d.armor) + stat('Reach', d.range) + stat('Speed', d.speed + ' of 5') + (D.strongVs[d.cls] ? stat('Strong against', D.strongVs[d.cls]) : ''); }
-    else { const d = D.buildings[t]; name = bName(t, p); text = t === 'gov' ? D.govCards[p.nation] : d.card; img = R.iconURL('b', t, 0, 2); stats = stat('Health', d.hp) + (d.pop ? stat('Room for', d.pop + ' people') : ''); }
+    else { const d = D.buildings[t]; name = bName(t, p); text = t === 'gov' ? D.govCards[p.nation] : d.card; pic = R.icon('b', t, human, 150); stats = stat('Health', d.hp) + (d.pop ? stat('Room for', d.pop + ' people') : ''); }
     const known = cards.indexOf(id) >= 0;
     paused = true; const o = $('.le-over'); o.hidden = false;
-    o.innerHTML = '<div class="le-card hcard"><p class="le-kicker">History Card</p><img src="' + img + '" alt=""><h2>' + esc(name) + '</h2><div class="stats">' + stats + '</div><p class="fact">' + (known ? esc(text) : 'Train or build one of these to unlock its story.') + '</p>' +
-      '<div class="le-menu rowm">' + (known ? '<button class="le-btn alt" data-act="readcard" data-text="' + esc(text) + '">Read it to me</button>' : '') + '<button class="le-btn big" data-act="closecard">Close</button></div></div>';
+    o.innerHTML = '<div style="display:flex;flex-direction:column;gap:16px;align-items:center"><article class="papyrus hcard"><span class="k">History Card</span><span class="pic">' + pic + '</span><h4>' + esc(name) + '</h4><div class="stats">' + stats + '</div><p>' + (known ? esc(text) : 'Train or build one of these to unlock its story.') + '</p></article>' +
+      '<div class="le-menu rowm">' + (known ? '<button class="le-btn" data-act="readcard" data-text="' + esc(text) + '">Read it to me</button>' : '') + '<button class="le-btn gold" data-act="closecard">Close</button></div></div>';
   }
   function showEnd() {
-    const p = me(), won = g.state.over.won, st = g.state, mins = st.time / 60;
+    const p = me(), won = g.state.over.won, st = g.state, mins = st.time / 60, nat = D.nations[p.nation];
     arcade.store.del('le.save.' + arcade.player.id);
     const stars = won ? 1 + (mins < 25 ? 1 : 0) + (p.stats.lost < 15 ? 1 : 0) : 0;
     const blds = g.rt.bldgs.filter(b => b.o === p.id && b.done).length, army = S.soldiers(g, p.id).length;
-    const score = blds * 20 + army * 10 + Math.round(p.stats.gathered / 10) + p.stats.razed * 30;
+    const sc = [['City size', blds * 20], ['Army', army * 10], ['Resources gathered', Math.round(p.stats.gathered / 10)], ['Enemy buildings captured', p.stats.razed * 30]];
+    const total = sc.reduce((a, r) => a + r[1], 0), fmt = n => n.toLocaleString('en-US');
     if (won) { unlock('n:' + p.nation); A.play('win'); } else A.play('lose');
-    const parade = won ? '<div class="parade">' + g.rt.units.filter(u => u.o === p.id).slice(0, 9).map((u, i) => '<img src="' + R.iconURL('u', u.t, 0) + '" style="animation-delay:' + (i * 0.12) + 's" alt="">').join('') + '</div>' : '';
-    const nat = D.nations[p.nation];
     const o = $('.le-over'); o.hidden = false; paused = true;
-    o.innerHTML = '<div class="le-card end"><img class="who" src="' + arcade.player.img + '" alt=""><h2>' + (won ? 'Victory, ' + esc(arcade.player.name) + '!' : 'Good try, ' + esc(arcade.player.name) + '!') + '</h2>' +
-      (won ? '<p class="starsrow">' + [0, 1, 2].map(i => '<span class="' + (i < stars ? 'on' : '') + '">★</span>').join('') + '</p>' + parade : '<p class="fact">Every great leader lost a battle or two. Tip: ' + D.tips[Math.floor(Math.random() * D.tips.length)] + '</p>') +
-      '<div class="stats">' + stat('City', blds + ' buildings') + stat('Army', army + ' soldiers') + stat('Gathered', p.stats.gathered) + stat('Rival buildings taken', p.stats.razed) + stat('Score', score) + stat('Time', Math.floor(mins) + ' min') + '</div>' +
-      (won ? '<p class="fact"><strong>' + nat.name + '.</strong> ' + nat.card + '</p>' : '') +
-      '<div class="le-menu rowm"><button class="le-btn plain" data-act="title">Main menu</button><button class="le-btn big" data-act="again">Play again</button></div></div>';
+    o.innerHTML = '<div class="le-end' + (won ? '' : ' lost') + '" style="background-image:url(' + art('scene_victory') + ')">' +
+      '<p class="kick">Conquest · ' + D.maps.thessaly.name + ' · ' + Math.floor(mins) + ' min</p><h2 class="forged">' + (won ? 'Victory' : 'Defeat') + '</h2>' +
+      (won ? '<div class="starsrow" aria-label="' + stars + ' of 3 stars">' + [0, 1, 2].map(i => '<span class="' + (i < stars ? 'on' : '') + '">★</span>').join('') + '</div>' : '') +
+      '<div class="two"><div class="pnl score"><h3 class="sect">Score</h3>' + sc.map(r => '<div class="row"><span>' + r[0] + '</span><b>' + fmt(r[1]) + '</b></div>').join('') + '<div class="total"><span class="lab">Total</span><b>' + fmt(total) + '</b></div></div>' +
+      '<article class="papyrus">' + (won ? '<span class="k">History Card</span><h4>' + nat.name + '</h4><p>' + nat.card + '</p>'
+        : '<span class="k">Advice for next time</span><h4>Good try, ' + esc(arcade.player.name) + '</h4><p>Every great leader lost a battle or two. ' + D.tips[Math.floor(Math.random() * D.tips.length)] + '</p>') + '</article></div>' +
+      '<div class="le-menu rowm"><button class="le-btn gold big" data-act="again">Play again</button><button class="le-btn" data-act="book">History Book</button><button class="le-btn" data-act="title">Main menu</button></div></div>';
   }
 
   /* ---------- sim events ---------- */
@@ -477,11 +506,11 @@
         case 'trained': if (e.o === human) { A.play('unit', 300); unlock('u:' + e.ut); } break;
         case 'built': if (e.o === human) { A.play('done', 300); unlock('b:' + e.bt); toast(bName(e.bt, me()) + ' is finished.', 'good'); } break;
         case 'researched': if (e.o === human) { A.play('done'); toast(D.tech[e.tech].name + ' is ready.', 'good'); } break;
-        case 'era': if (e.o === human) { A.play('win'); toast('Welcome to the City Era! New buildings and soldiers are unlocked.', 'good'); } else toast(D.teams[e.o].name + ' team reached the City Era.', ''); break;
+        case 'era': if (e.o === human) { A.play('win'); toast('Welcome to the City Era! New buildings and soldiers are unlocked.', 'good'); } else toast(team(e.o).name + ' team reached the City Era.', ''); break;
         case 'attacked': if (e.o === human && st.time - lastAttackAlert > 14) { lastAttackAlert = st.time; ui.alerts.push({ x: e.x, y: e.y, t: now }); toast('Your town is under attack!', 'bad'); A.play('horn', 4000); } break;
-        case 'warning': if (e.to === human) { warn = { from: e.from, x: e.x, y: e.y, until: st.time + e.eta }; A.play('horn', 3000); say(D.teams[e.from].name + ' team is sending an army. Get your soldiers ready and stand near your towers!'); } break;
+        case 'warning': if (e.to === human) { warn = { from: e.from, x: e.x, y: e.y, until: st.time + e.eta }; A.play('horn', 3000); say(team(e.from).name + ' team is sending an army. Get your soldiers ready and stand near your towers!'); } break;
         case 'captured': if (e.o === human) toast('You captured a Government Seat!', 'good'); else if (e.from === human) toast('A rival captured your Government Seat!', 'bad'); break;
-        case 'defeated': if (e.o !== human) toast(D.teams[e.o].name + ' team has been defeated.', 'good'); break;
+        case 'defeated': if (e.o !== human) toast(team(e.o).name + ' team has been defeated.', 'good'); break;
       }
     }
     ev.length = 0;
@@ -500,8 +529,8 @@
       handleEvents(now);
       secTimer -= dt; if (secTimer <= 0) { secTimer = 0.25; updateTop(); updatePanel(); updateAdvisor(false); }
       saveTimer -= dt; if (saveTimer <= 0) { saveTimer = D.tuning.autosaveEvery; saveGame(); }
-      if (g.state.over) { updateTop(); showEnd(); }
     }
+    if (g.state.over && !ui.ended) { ui.ended = true; updateTop(); showEnd(); }
     if (ui.place) ui.place.ok = S.canPlace(g, g.state.human, ui.place.type, ui.place.x, ui.place.y);
     R.draw(c2d, g, view, ui, now);
     miniTimer -= dt; if (miniTimer <= 0) { miniTimer = 0.2; R.drawMini(miniCtx, g, view, mini.width, mini.height, ui, now); }

@@ -1,16 +1,22 @@
-/* Little Empires drawing: isometric map, chunky cartoon soldiers and buildings, fog of war, minimap.
-   Everything is drawn in code, so the game has no image files to download. */
+/* Little Empires drawing: isometric map, illustrated soldiers and buildings, fog of war, minimap.
+   Soldiers, buildings, trees and rocks come from the design's artwork (../art/*.svg, loaded by art.js).
+   The few buildings the artwork does not cover yet (Blacksmith, walls) are drawn in code. */
 (function (LE) {
   'use strict';
-  const D = LE.data, S = LE.sim, M = LE.map;
+  const D = LE.data, S = LE.sim, M = LE.map, A = LE.art;
   const R = (LE.render = {});
-  const HW = 32, HH = 16, TP = 16, SS = 2; // half tile size on screen, terrain pixels per tile, sprite oversampling
+  const HW = 32, HH = HW * Math.tan(Math.PI / 6), TP = 16, SS = 2, ASS = 3; // half tile on screen (true 30-degree isometric, like the artwork), terrain pixels per tile, oversampling for drawn and illustrated sprites
+  const UNIT_SCALE = { grk: 0.25, rom: 0.24, mac: 0.26, worker: 0.142 }, CAV = { grk: 'grk_cavalry', rom: 'rom_eques', mac: 'mac_cavalry' };
+  let players = [];
   R.HW = HW; R.HH = HH;
   const cache = {};
   let terrainCv = null, fogCv = null, fogCtx = null, fogImg = null, fogVersion = -1, miniBase = null;
   R.effects = [];
 
-  R.reset = function () { terrainCv = null; fogCv = null; fogVersion = -1; miniBase = null; R.effects = []; };
+  R.reset = function (g) { terrainCv = null; fogCv = null; fogVersion = -1; miniBase = null; R.effects = []; players = g ? g.state.players : []; };
+  function team(o) { return D.teamOf(players[o] || { nation: 'grk' }); }
+  function nation(o) { return (players[o] || { nation: 'grk' }).nation; }
+  R.team = team;
 
   function mk(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
   function shade(hex, k) { // k<0 darker, k>0 lighter
@@ -31,29 +37,29 @@
     const rt = g.rt, W = rt.W, H = rt.H, rnd = M.rng(g.state.seed + 99);
     terrainCv = mk(W * TP, H * TP);
     const c = terrainCv.getContext('2d');
-    c.fillStyle = '#8fc45a'; c.fillRect(0, 0, W * TP, H * TP);
+    c.fillStyle = '#6F8C3C'; c.fillRect(0, 0, W * TP, H * TP);
     // soft patches of lighter and darker grass
     for (let i = 0; i < 900; i++) {
       const x = rnd() * W * TP, y = rnd() * H * TP, r = 10 + rnd() * 46;
-      c.globalAlpha = 0.10 + rnd() * 0.12; ell(c, x, y, r, r * (0.6 + rnd() * 0.5), rnd() < 0.5 ? '#a4d468' : '#74ad48');
+      c.globalAlpha = 0.10 + rnd() * 0.12; ell(c, x, y, r, r * (0.6 + rnd() * 0.5), rnd() < 0.5 ? '#8AA651' : '#4E6A2B');
     }
     c.globalAlpha = 1;
     for (let pass = 0; pass < 3; pass++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const t = rt.terrain[y * W + x]; if (t === M.GRASS) continue;
       const px = x * TP, py = y * TP;
-      if (pass === 0) { ell(c, px + 8, py + 8, 13, 13, '#e6d59c'); }
-      else if (pass === 1 && t !== M.SAND) { ell(c, px + 8, py + 8, 11.5, 11.5, t === M.FORD ? '#9fdcef' : '#4aa8e0'); }
+      if (pass === 0) { ell(c, px + 8, py + 8, 13, 13, '#C4A970'); }
+      else if (pass === 1 && t !== M.SAND) { ell(c, px + 8, py + 8, 11.5, 11.5, t === M.FORD ? '#7DBBE0' : '#2F7FC1'); }
       else if (pass === 2) {
-        if (t === M.WATER && rnd() < 0.5) { c.globalAlpha = 0.5; rrect(c, px + rnd() * 8, py + rnd() * 12, 5 + rnd() * 5, 1.6, 1, '#bfe6fa'); c.globalAlpha = 1; }
+        if (t === M.WATER && rnd() < 0.5) { c.globalAlpha = 0.5; rrect(c, px + rnd() * 8, py + rnd() * 12, 5 + rnd() * 5, 1.6, 1, '#9CCBEF'); c.globalAlpha = 1; }
         if (t === M.FORD && rnd() < 0.8) ell(c, px + 3 + rnd() * 10, py + 3 + rnd() * 10, 2.4, 2, '#c9c3b2');
-        if (t === M.SAND && rnd() < 0.3) ell(c, px + rnd() * 14, py + rnd() * 14, 1.2, 1.2, '#cdb97c');
+        if (t === M.SAND && rnd() < 0.3) ell(c, px + rnd() * 14, py + rnd() * 14, 1.2, 1.2, '#9A7C50');
       }
     }
     // little grass tufts and flowers
     for (let i = 0; i < 2600; i++) {
       const x = Math.floor(rnd() * W), y = Math.floor(rnd() * H); if (rt.terrain[y * W + x] !== M.GRASS) continue;
       const px = x * TP + rnd() * TP, py = y * TP + rnd() * TP, f = rnd();
-      if (f < 0.12) ell(c, px, py, 1.3, 1.3, f < 0.06 ? '#fff6c9' : '#f7b6d0'); else { c.globalAlpha = 0.5; ell(c, px, py, 2.2, 1.2, '#5f9a3c'); c.globalAlpha = 1; }
+      if (f < 0.12) ell(c, px, py, 1.3, 1.3, f < 0.06 ? '#F3E7B0' : '#D9C7E8'); else { c.globalAlpha = 0.5; ell(c, px, py, 2.2, 1.2, '#3E5520'); c.globalAlpha = 1; }
     }
   }
   function updateFog(g) {
@@ -63,8 +69,8 @@
     fogVersion = rt.visVersion;
     const d = fogImg.data;
     for (let i = 0; i < W * H; i++) {
-      const a = rt.vis[i] ? 0 : rt.explored[i] ? 105 : 255;
-      d[i * 4] = 22; d[i * 4 + 1] = 32; d[i * 4 + 2] = 40; d[i * 4 + 3] = a;
+      const a = rt.vis[i] ? 0 : rt.explored[i] ? 120 : 255;
+      d[i * 4] = 11; d[i * 4 + 1] = 13; d[i * 4 + 2] = 18; d[i * 4 + 3] = a;
     }
     fogCtx.putImageData(fogImg, 0, 0);
   }
@@ -88,6 +94,8 @@
     if (shape === 'circle') c.arc(x, y, r, 0, 7);
     else if (shape === 'square') c.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
     else if (shape === 'triangle') { c.moveTo(x, y - r); c.lineTo(x + r, y + r * 0.8); c.lineTo(x - r, y + r * 0.8); }
+    else if (shape === 'diamond') { c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); }
+    else if (shape === 'cross') { const t = r * 0.38; c.rect(x - t, y - r, t * 2, r * 2); c.rect(x - r, y - t, r * 2, t * 2); }
     else for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r * 1.1; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
     c.closePath(); c.fill();
   }
@@ -142,9 +150,27 @@
     if (L.weapon === 'bow') { c.beginPath(); c.arc(4, by - 16, 11, -1.1, 1.1); c.strokeStyle = wood; c.lineWidth = 1.9; c.stroke(); line(c, 9, by - 25.8, 9, by - 6.2, '#eee', 0.7); }
     if (L.weapon === 'sling') { line(c, 6, by - 15, 12, by - 28, '#6b4a2c', 1.1); ell(c, 12.4, by - 29, 2, 2, '#888'); }
   }
-  R.unitSprite = function (type, owner, g) {
-    const team = D.teams[owner], d = D.units[type];
-    return sprite('u|' + type + '|' + owner, 72, 88, 32, 78, c => drawUnit(c, d, team));
+  /* an illustrated sprite: one .svg drawn once into a canvas, with (ax, ay) as its anchor in the file's own units */
+  function artSprite(key, name, scale, ax, ay, extra) {
+    let s = cache[key];
+    if (!s) {
+      const m = LE.artManifest[name], w = m.w * scale, h = m.h * scale, cv = mk(w * ASS, h * ASS), c = cv.getContext('2d');
+      c.scale(ASS, ASS); c.drawImage(A.img[name], 0, 0, w, h);
+      s = cache[key] = { cv, w, h, ox: (ax - m.x) * scale, oy: (ay - m.y) * scale };
+      if (extra) extra(c, s);
+    }
+    return s;
+  }
+  function unitArt(type, owner) {
+    if (type === 'worker') return 'u_worker';
+    if (type === 'scout') return 'u_' + CAV[nation(owner)];
+    return 'u_' + type;
+  }
+  R.unitSprite = function (type, owner) {
+    const name = unitArt(type, owner);
+    if (!A.has(name)) return sprite('u|' + type + '|' + owner, 72, 88, 32, 78, c => drawUnit(c, D.units[type], team(owner)));
+    const m = LE.artManifest[name], sc = (type === 'worker' ? UNIT_SCALE.worker : UNIT_SCALE[name.slice(2, 5)]) * (type === 'scout' ? 0.9 : 1);
+    return artSprite('ua|' + name + '|' + sc, name, sc, m.feet[0], m.feet[1]);
   };
 
   /* buildings are little isometric boxes with a roof, a team banner and a picture sign */
@@ -218,10 +244,24 @@
       c.font = '13px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#333'; c.fillText(d.sign, q[0], q[1] + 1);
     }
   }
+  function bldgArt(type, owner) { return type === 'gov' ? 'b_gov_' + nation(owner) : 'b_' + type; }
   R.bldgSprite = function (type, owner, era) {
-    const d = D.buildings[type], L = BLOOK[type] || { h: 0, rh: 0 };
-    const w = (d.w + d.h) * HW + 24, top = (L.h || 0) + (L.rh || 0) + 34, h = (d.w + d.h) * HH + top + 10;
-    return sprite('b|' + type + '|' + owner + '|' + era, w, h, d.h * HW + 12, top, c => drawBuilding(c, type, D.teams[owner], era));
+    const d = D.buildings[type], name = bldgArt(type, owner), tm = team(owner);
+    if (!A.has(name)) {
+      const L = BLOOK[type] || { h: 0, rh: 0 };
+      const w = (d.w + d.h) * HW + 24, top = (L.h || 0) + (L.rh || 0) + 34, h = (d.w + d.h) * HH + top + 10;
+      return sprite('b|' + type + '|' + tm.color + '|' + era, w, h, d.h * HW + 12, top, c => drawBuilding(c, type, tm, 2));
+    }
+    // scale the artwork so its ground slab covers the footprint, and line the two centres up
+    const m = LE.artManifest[name], sc = (d.w + d.h) * HW / m.slab.w * (type === 'gov' ? 1.18 : type === 'tower' ? 1.7 : 1);
+    const s = artSprite('ba|' + name + '|' + tm.color, name, sc, m.slab.cx, m.slab.cy, type === 'gov' ? null : (c, sp) => {
+      // a small pennant in the owner's colour at the left corner of the plot
+      const x = sp.ox - (d.w + d.h) / 2 * HW + 9, y = sp.oy + (d.h - d.w) / 2 * HH - 2;
+      if (x < 3 || y < 20) return;
+      line(c, x, y, x, y - 19, '#3E2A0A', 1.6); poly(c, [[x, y - 19], [x + 11, y - 16], [x, y - 11]], tm.color, tm.dark); flagShape(c, tm.shape, x + 3.6, y - 15.2, 1.9, '#fff');
+    });
+    if (!s.fixed) { s.ox -= (d.w - d.h) / 2 * HW; s.oy -= (d.w + d.h) / 2 * HH; s.fixed = true; } // anchor at the plot's top corner
+    return s;
   };
   function drawNode(c, t, v) {
     if (t === 'tree') {
@@ -245,16 +285,37 @@
       else for (const [x, y, r] of [[-14, 2, 3.4], [-4, -6, 2.6], [8, 4, 3.8], [18, 0, 2.6], [0, 14, 3], [-8, 16, 2.2], [16, 14, 2.6]]) { ell(c, x, y, r, r * 0.8, bit); if (t === 'gold') ell(c, x - r * 0.3, y - r * 0.3, r * 0.3, r * 0.25, '#fff7c2'); }
     }
   }
+  const TREES = ['n_oak', 'n_oak', 'n_olive', 'n_oak', 'n_pine'];
   R.nodeSprite = function (t, v) {
-    return t === 'gold' || t === 'iron' || t === 'stone' ? sprite('n|' + t, 72, 60, 36, 26, c => drawNode(c, t, 0)) : sprite('n|' + t + v, 40, 62, 20, 54, c => drawNode(c, t, v));
+    const name = t === 'tree' ? TREES[v % 5] : 'n_' + t;
+    if (!A.has(name)) return t === 'gold' || t === 'iron' || t === 'stone' ? sprite('n|' + t, 72, 60, 36, 26, c => drawNode(c, t, 0)) : sprite('n|' + t + v, 40, 62, 20, 54, c => drawNode(c, t, v % 3));
+    const m = LE.artManifest[name];
+    if (t === 'tree') return artSprite('na|' + name, name, name === 'n_pine' ? 1.75 : 1.55, m.feet[0], m.feet[1]);
+    if (t === 'berry') return artSprite('na|' + name, name, 1.2, m.feet[0], m.feet[1]);
+    if (t === 'deer') return artSprite('na|' + name, name, 0.5, m.x + m.w * 0.42, m.y + m.h * 0.93);
+    return artSprite('na|' + name, name, 0.86, m.x + m.w * 0.47, m.y + m.h * 0.52);
   };
-  R.iconURL = function (kind, type, owner, era) {
-    const key = 'i|' + kind + type + owner + era; if (cache[key]) return cache[key];
-    const s = kind === 'u' ? R.unitSprite(type, owner) : R.bldgSprite(type, owner, era || 1);
-    const cv = mk(96, 96), c = cv.getContext('2d');
-    if (kind === 'u') { const m = D.units[type].look.mount; c.drawImage(s.cv, 0, m ? 30 : 60, 144, 144, m ? 6 : -4, 0, 96, 96); }
-    else { const k = Math.min(92 / s.cv.width, 92 / s.cv.height); c.drawImage(s.cv, (96 - s.cv.width * k) / 2, (96 - s.cv.height * k) / 2, s.cv.width * k, s.cv.height * k); }
-    return (cache[key] = cv.toDataURL());
+  /* A small picture for buttons and panels, as HTML. Illustrated art is shown straight from its file
+     (cropped with CSS), because a canvas that has had a picture drawn on it cannot always be read back. */
+  R.icon = function (kind, type, owner, size) {
+    size = size || 56;
+    const name = kind === 'u' ? unitArt(type, owner) : bldgArt(type, owner);
+    if (A.has(name)) {
+      const m = LE.artManifest[name];
+      if (kind === 'u') {
+        const mounted = D.units[type].look.mount, span = type === 'worker' ? 400 : mounted ? 232 : 214, k = size / span;
+        const sx = m.feet[0] - span / 2 - m.x, sy = m.feet[1] - span * 0.97 - m.y;
+        return '<span class="ic" style="width:' + size + 'px;height:' + size + 'px;background-image:url(' + A.url(name) + ');background-size:' + (m.w * k).toFixed(1) + 'px ' + (m.h * k).toFixed(1) + 'px;background-position:' + (-sx * k).toFixed(1) + 'px ' + (-sy * k).toFixed(1) + 'px"></span>';
+      }
+      return '<span class="ic" style="width:' + size + 'px;height:' + size + 'px;background-image:url(' + A.url(name) + ');background-size:contain;background-position:center"></span>';
+    }
+    const key = 'i|' + kind + type + owner; let url = cache[key];
+    if (!url) { const s = kind === 'u' ? R.unitSprite(type, owner) : R.bldgSprite(type, owner, 2); try { url = cache[key] = s.cv.toDataURL(); } catch (e) { url = cache[key] = ''; } }
+    return '<span class="ic" style="width:' + size + 'px;height:' + size + 'px;background-image:url(' + url + ');background-size:contain;background-position:center"></span>';
+  };
+  R.prewarm = function (g) {
+    for (const p of g.state.players) { for (const t in D.buildings) R.bldgSprite(t, p.id, 2); for (const t in D.units) if (t === 'worker' || t === 'scout' || t.slice(0, 3) === p.nation) R.unitSprite(t, p.id); }
+    for (let v = 0; v < 5; v++) R.nodeSprite('tree', v); for (const t of ['berry', 'deer', 'gold', 'iron', 'stone']) R.nodeSprite(t, 0);
   };
 
   /* ---------- the frame ---------- */
@@ -279,7 +340,7 @@
     if (!terrainCv) buildTerrain(g);
     updateFog(g);
     ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
-    ctx.fillStyle = '#162028'; ctx.fillRect(0, 0, v.w, v.h);
+    ctx.fillStyle = '#0B0D12'; ctx.fillRect(0, 0, v.w, v.h);
     const o = R.toScreen(v, 0, 0);
     ctx.save();
     ctx.transform(HW * z / TP, HH * z / TP, -HW * z / TP, HH * z / TP, o[0], o[1]);
@@ -313,7 +374,7 @@
     ctx.lineWidth = 2;
     for (const it of list) {
       const e = it.e; if (!sel.has(e.id)) continue;
-      ctx.strokeStyle = e.o === me ? '#ffffff' : e.k === 'r' ? '#ffe680' : '#ff6b5e';
+      ctx.strokeStyle = e.o === me ? '#F3D48A' : e.k === 'r' ? '#EDE6D6' : '#E0685B';
       if (e.k === 'u') { ctx.beginPath(); ctx.ellipse(it.p[0], it.p[1], 13 * z, 6.5 * z, 0, 0, 7); ctx.stroke(); }
       else { const d = S.defOf(e); const a = R.toScreen(v, e.x, e.y), b = R.toScreen(v, e.x + d.w, e.y), c = R.toScreen(v, e.x + d.w, e.y + d.h), dd = R.toScreen(v, e.x, e.y + d.h); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(dd[0], dd[1]); ctx.closePath(); ctx.stroke(); }
     }
@@ -322,7 +383,7 @@
       const e = it.e, p = it.p;
       if (e.k === 'r') {
         if (e.t === 'gold' || e.t === 'iron' || e.t === 'stone') blit(ctx, R.nodeSprite(e.t, 0), p[0], p[1], z);
-        else blit(ctx, R.nodeSprite(e.t, e.id % 3), p[0], p[1], z * (0.92 + (e.id % 5) * 0.04), e.id % 2 === 0);
+        else blit(ctx, R.nodeSprite(e.t, e.id), p[0], p[1], z * (0.9 + (e.id % 4) * 0.05), e.id % 2 === 0);
       } else if (e.k === 'b') {
         const d = D.buildings[e.t], s = R.bldgSprite(e.t, e.o, st.players[e.o].era), a = R.toScreen(v, e.x, e.y);
         if (e.done) blit(ctx, s, a[0], a[1], z);
@@ -336,15 +397,18 @@
         if (e.done && (hp < 0.999 || sel.has(e.id))) bars.push([p[0], a[1] - (s.oy - 26) * z, hp, hp > 0.5 ? '#5ad15a' : hp > 0.25 ? '#ffd23f' : '#ff6b5e', 16 + d.w * 12]);
         if (e.q && e.q.length && e.o === me) bars.push([p[0], a[1] - (s.oy - 32) * z, e.q[0].t / e.q[0].tt, '#7cc7ff', 16 + d.w * 12]);
       } else {
-        const d = D.units[e.t], s = R.unitSprite(e.t, e.o);
+        const d = D.units[e.t], s = R.unitSprite(e.t, e.o), tm = team(e.o);
         const moving = !!e.path, working = now - (e.wk || -9) < 0.3 && !moving, swing = Math.max(0, 1 - (st.time - (e.sw || -9)) / 0.25);
         const bob = moving ? Math.abs(Math.sin(now * 9 + e.id)) * 2.2 * z : working ? Math.abs(Math.sin(now * 7 + e.id)) * 1.6 * z : 0;
         const x = p[0] + swing * 4 * z * e.face, y = p[1] - bob;
+        // a disc in the team colour under every figure
+        ctx.globalAlpha = 0.62; ctx.fillStyle = tm.color; ctx.beginPath(); ctx.ellipse(p[0], p[1], (d.look.mount ? 15 : 10) * z, (d.look.mount ? 8.5 : 5.8) * z, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = tm.dark; ctx.lineWidth = Math.max(1, 1.2 * z); ctx.stroke();
         if (working || swing > 0) { ctx.save(); ctx.translate(x, y); ctx.rotate((working ? Math.sin(now * 7 + e.id) * 0.12 : swing * 0.22) * e.face); blit(ctx, s, 0, 0, z, e.face < 0); ctx.restore(); }
         else blit(ctx, s, x, y, z, e.face < 0);
-        if (e.carry > 0) { const col = { food: '#e2574c', wood: '#8a5a3a', gold: '#f7c531', iron: '#4b5258', stone: '#d9d9d2' }[e.ct]; ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x - 7 * z * e.face, y - 17 * z, 3.6 * z, 0, 7); ctx.fill(); ctx.stroke(); }
+        if (e.carry > 0) { const col = { food: '#E3B866', wood: '#8A5A2E', gold: '#E9B63A', iron: '#7C89A8', stone: '#D9D9D2' }[e.ct]; ctx.fillStyle = col; ctx.strokeStyle = '#12151C'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x - 9 * z * e.face, y - 22 * z, 3.8 * z, 0, 7); ctx.fill(); ctx.stroke(); }
         const hp = e.hp / d.hp;
-        if (hp < 0.999 || sel.has(e.id)) bars.push([p[0], y - (d.look.mount ? 54 : 40) * z, hp, hp > 0.5 ? '#5ad15a' : hp > 0.25 ? '#ffd23f' : '#ff6b5e', 22]);
+        if (hp < 0.999 || sel.has(e.id)) bars.push([p[0], y - (d.look.mount ? 62 : 50) * z, hp, hp > 0.5 ? '#5ad15a' : hp > 0.25 ? '#ffd23f' : '#ff6b5e', 22]);
       }
     }
     // effects
@@ -376,14 +440,14 @@
     }
     // fog of war
     ctx.save(); ctx.transform(HW * z, HH * z, -HW * z, HH * z, o[0], o[1]); ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCv, 0, 0);
-    ctx.strokeStyle = '#162028'; ctx.lineWidth = 0.5; ctx.strokeRect(0, 0, W, H); ctx.restore();
+    ctx.strokeStyle = '#0B0D12'; ctx.lineWidth = 0.5; ctx.strokeRect(0, 0, W, H); ctx.restore();
     // bars
     for (const b of bars) {
       const w = b[4] * z, h = Math.max(3, 4 * z);
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(b[0] - w / 2 - 1, b[1] - 1, w + 2, h + 2); ctx.fillStyle = b[3]; ctx.fillRect(b[0] - w / 2, b[1], w * Math.max(0, Math.min(1, b[2])), h);
     }
     // rally flag
-    if (ui.rally) { const p = R.toScreen(v, ui.rally.x, ui.rally.y); line(ctx, p[0], p[1], p[0], p[1] - 26 * z, '#fff', 2 * z); poly(ctx, [[p[0], p[1] - 26 * z], [p[0] + 14 * z, p[1] - 21 * z], [p[0], p[1] - 16 * z]], D.teams[me].color); }
+    if (ui.rally) { const p = R.toScreen(v, ui.rally.x, ui.rally.y); line(ctx, p[0], p[1], p[0], p[1] - 26 * z, '#fff', 2 * z); poly(ctx, [[p[0], p[1] - 26 * z], [p[0] + 14 * z, p[1] - 21 * z], [p[0], p[1] - 16 * z]], team(me).color); }
     // where a tap sent the army
     if (ui.ping && now - ui.ping.t < 0.5) { const t = (now - ui.ping.t) / 0.5, p = R.toScreen(v, ui.ping.x, ui.ping.y); ctx.globalAlpha = 1 - t; ctx.strokeStyle = ui.ping.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(p[0], p[1], (6 + t * 22) * z, (3 + t * 11) * z, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
     // building placement ghost
@@ -403,22 +467,22 @@
     const rt = g.rt, st = g.state, W = rt.W, H = rt.H, kx = mw / (W * 2), ky = mh / (H * 2), myTeam = st.players[st.human].team;
     if (!miniBase) {
       miniBase = mk(W, H); const c = miniBase.getContext('2d'), img = c.createImageData(W, H);
-      const cols = { 0: [143, 196, 90], 1: [74, 168, 224], 2: [159, 220, 239], 3: [230, 213, 156] };
+      const cols = { 0: [111, 140, 60], 1: [47, 127, 193], 2: [125, 187, 224], 3: [196, 169, 112] };
       for (let i = 0; i < W * H; i++) { const k = cols[rt.terrain[i]]; img.data[i * 4] = k[0]; img.data[i * 4 + 1] = k[1]; img.data[i * 4 + 2] = k[2]; img.data[i * 4 + 3] = 255; }
       c.putImageData(img, 0, 0);
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, mw, mh);
     ctx.save(); ctx.transform(kx, ky, -kx, ky, mw / 2, 0);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(miniBase, 0, 0);
-    const nc = { tree: '#3d8a48', berry: '#c2255c', deer: '#a06a3a', gold: '#f7c531', iron: '#3a4046', stone: '#e6e6e0' };
+    const nc = { tree: '#35561F', berry: '#B5352A', deer: '#A06A3A', gold: '#E9B63A', iron: '#2A2D33', stone: '#E6E6E0' };
     for (const n of rt.nodes) { if (n.dead || !rt.explored[n.y * W + n.x]) continue; const s = D.nodes[n.t].w; ctx.fillStyle = nc[n.t]; ctx.fillRect(n.x, n.y, s === 2 ? 2.6 : 1, s === 2 ? 2.6 : 1); }
-    for (const b of rt.bldgs) { if (b.dead) continue; const d = D.buildings[b.t]; if (st.players[b.o].team !== myTeam && !rt.explored[b.y * W + b.x]) continue; ctx.fillStyle = D.teams[b.o].color; ctx.fillRect(b.x - 0.3, b.y - 0.3, d.w + 0.6, d.h + 0.6); }
-    for (const u of rt.units) { if (u.dead) continue; if (st.players[u.o].team !== myTeam && !rt.vis[(u.y | 0) * W + (u.x | 0)]) continue; ctx.fillStyle = D.teams[u.o].color; ctx.fillRect(u.x - 0.9, u.y - 0.9, 1.8, 1.8); }
+    for (const b of rt.bldgs) { if (b.dead) continue; const d = D.buildings[b.t]; if (st.players[b.o].team !== myTeam && !rt.explored[b.y * W + b.x]) continue; ctx.fillStyle = team(b.o).color; ctx.fillRect(b.x - 0.3, b.y - 0.3, d.w + 0.6, d.h + 0.6); }
+    for (const u of rt.units) { if (u.dead) continue; if (st.players[u.o].team !== myTeam && !rt.vis[(u.y | 0) * W + (u.x | 0)]) continue; ctx.fillStyle = team(u.o).color; ctx.fillRect(u.x - 0.9, u.y - 0.9, 1.8, 1.8); }
     if (fogCv) { ctx.imageSmoothingEnabled = true; ctx.drawImage(fogCv, 0, 0); }
     for (const a of ui.alerts) { if (Math.floor(now * 4) % 2) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(a.x - 3, a.y - 3, 6, 6); } }
     // the part of the map on screen
     const c = [R.toWorld(v, 0, 0), R.toWorld(v, v.w, 0), R.toWorld(v, v.w, v.h), R.toWorld(v, 0, v.h)];
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(c[i][0], c[i][1]); ctx.closePath(); ctx.stroke();
+    ctx.strokeStyle = '#EDE6D6'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); for (let i = 1; i < 4; i++) ctx.lineTo(c[i][0], c[i][1]); ctx.closePath(); ctx.stroke();
     ctx.restore();
   };
   R.miniToWorld = function (mx, my, mw, mh, W, H) { const a = (mx - mw / 2) / (mw / (W * 2)), b = my / (mh / (H * 2)); return [(a + b) / 2, (b - a) / 2]; };

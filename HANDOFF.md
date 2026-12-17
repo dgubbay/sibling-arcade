@@ -34,6 +34,17 @@ The owner has approved making the repo public with the kids' real first names an
   - `js/game.js`: screens, on-screen panels, touch and mouse input, advisor, History Book, end screen.
   - `css/game.css`: styles.
 
+### Little Empires: look and artwork
+
+The game follows the "bronze and obsidian" design canvas (Claude Design artifact `99c6b9ca-1a33-441c-a26c-adfe05f12bf4`, 19 boards: style sheet, rosters, buildings, landscape, screens).
+
+- Colours, type and components come from the canvas's style sheet board and live as tokens at the top of `css/game.css`. Fonts (Cinzel, Barlow, Barlow Condensed) are bundled in `fonts/`.
+- Buildings, soldiers, the worker, trees, rocks, deer, banners, resource icons and the title and victory scenes are the canvas's own SVG drawings, saved in `games/little-empires/art/`. `js/art.js` loads them; `js/render.js` draws each once into a cached canvas.
+- To rebuild the artwork after the canvas changes: download the boards (`project/*.dc.html`) to a folder, then run `python3 tools/extract_art.py <folder> art.json` and `node tools/measure_art.js art.json sheet.png`. The second command also writes a contact sheet to check by eye.
+- Banners follow the nation (Greeks blue circle, Romans red square, Macedon gold star). A repeated nation gets the green triangle, then spare colours. Every unit stands on a disc in its team colour.
+- Not in the canvas, so still drawn in code: Blacksmith, Wooden Palisade and single Stone Wall pieces. The canvas has no Scout Rider either; scouts use their nation's cavalry drawing.
+- Designed but not built yet: the Tutorial, Battle Briefing, the History Book's open-book layout with rivalries, battles and quizzes, three save slots, and the Aegean Isles and Mountain Passes maps.
+
 ### Little Empires: what works
 
 Plains of Thessaly map; three nations (Greeks, Romans, Macedonians) with Village and City era units; five resources; houses, farms, granary, lumber and mine camps, barracks, watchtower, palisade, market, archery range, stable, blacksmith, school, healer's house, stone wall, extra government seat; upgrades; counter triangle; capture of government seats; Conquest victory; 1 to 3 computer rivals; fog of war; minimap; Idle Workers and Rally Army buttons; pause; three speeds; autosave (one slot per player); attack warnings; advisor hints; History Cards and History Book.

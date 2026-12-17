@@ -91,6 +91,7 @@
         gm: diff ? diff.gather : 1, sx: s.x, sy: s.y,
         stats: { gathered: 0, trained: 0, lost: 0, razed: 0, built: 0 }, ai: po.isAI ? {} : null });
     });
+    D.assignBanners(state.players);
     for (const n of m.nodes) addEnt(g, { k: 'r', t: n.t, x: n.x, y: n.y, amt: D.nodes[n.t].amt });
     state.players.forEach(p => {
       const gov = addEnt(g, { k: 'b', t: 'gov', o: p.id, x: p.sx, y: p.sy, hp: D.buildings.gov.hp, done: true, prog: 1, q: [], cd: 0 });
@@ -114,6 +115,7 @@
   S.load = function (json) {
     const o = typeof json === 'string' ? JSON.parse(json) : json;
     const state = o.state, m = M.generate(state.seed);
+    D.assignBanners(state.players); // saves from before banners existed
     const g = { state, rt: makeRt(m) };
     for (const id in state.ents) register(g, state.ents[id]);
     const ex = g.rt.explored, s = o.explored || '';
