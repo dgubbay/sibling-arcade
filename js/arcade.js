@@ -9,7 +9,8 @@
     'little-empires': { css: ['games/little-empires/css/game.css'],
       js: ['data', 'map', 'sim', 'ai', 'art-units', 'art-buildings', 'art-world', 'render', 'audio', 'game'].map(f => 'games/little-empires/js/' + f + '.js') },
     'snow-sliders': { css: KIT_CSS, js: KIT.concat('games/snow-sliders/game.js') },
-    'flap-flap': { css: KIT_CSS, js: KIT.concat('games/flap-flap/game.js') }
+    'flap-flap': { css: KIT_CSS, js: KIT.concat('games/flap-flap/game.js') },
+    'slingshot-castle': { css: KIT_CSS, js: KIT.concat('games/slingshot-castle/matter.min.js', 'games/slingshot-castle/game.js') }
   };
   // Tiles in index.html are matched to games by their title.
   const TITLES = { 'Snow Sliders': 'snow-sliders', 'Flap Flap!': 'flap-flap', 'Slingshot Castle': 'slingshot-castle', 'Beat Jumper': 'beat-jumper', 'Stick Kingdom': 'stick-kingdom' };
