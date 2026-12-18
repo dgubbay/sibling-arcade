@@ -270,6 +270,7 @@
     }
     list.sort((a, b) => a.d - b.d);
 
+    const jobs = ui.jobs || new Set(), marks = [];
     // rings on the ground: every soldier stands on a thin ring of their team colour; selected things get a bright one
     for (const it of list) {
       const e = it.e, picked = sel.has(e.id);
@@ -278,6 +279,13 @@
         ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(it.p[0] + 2 * z, it.p[1] + 1 * z, rx, ry, 0, 0, 7); ctx.fill();
         ctx.lineWidth = Math.max(1.2, 1.6 * z); ctx.strokeStyle = D.teams[e.o].color; ctx.beginPath(); ctx.ellipse(it.p[0], it.p[1], rx, ry, 0, 0, 7); ctx.stroke();
         if (picked) { ctx.lineWidth = 2; ctx.strokeStyle = e.o === me ? '#FFF3D0' : '#F08070'; ctx.beginPath(); ctx.ellipse(it.p[0], it.p[1], rx + 3 * z, ry + 1.5 * z, 0, 0, 7); ctx.stroke(); }
+      } else if (jobs.has(e.id) && !picked) {
+        // what the selected worker is working on: a pulsing gold glow on the ground, and an arrow above (drawn later)
+        const d = S.defOf(e), pulse = 0.5 + 0.5 * Math.sin(now * 5), rx = (e.k === 'r' && d.w === 1 ? 30 : d.w * 36) * z, ry = rx * 0.58, cy = it.p[1] + (e.k === 'r' && d.w === 1 ? 0 : 2 * z);
+        ctx.fillStyle = 'rgba(243,212,138,' + (0.22 + pulse * 0.2) + ')'; ctx.beginPath(); ctx.ellipse(it.p[0], cy, rx, ry, 0, 0, 7); ctx.fill();
+        ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(10,12,17,.55)'; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = '#FFE08A'; ctx.stroke();
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 - pulse * 0.7) + ')'; ctx.beginPath(); ctx.ellipse(it.p[0], cy, rx + (4 + pulse * 10) * z, ry + (2 + pulse * 6) * z, 0, 0, 7); ctx.stroke();
+        marks.push([it.p[0], it.p[1] - (e.k === 'b' ? 84 : e.t === 'tree' ? 92 : d.w > 1 ? 70 : 58) * z]);
       } else if (picked) {
         const d = S.defOf(e); const a = R.toScreen(v, e.x, e.y), b = R.toScreen(v, e.x + d.w, e.y), c = R.toScreen(v, e.x + d.w, e.y + d.h), dd = R.toScreen(v, e.x, e.y + d.h);
         ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(dd[0], dd[1]); ctx.closePath();
@@ -348,6 +356,12 @@
     // a soft shadow round the edge of the screen, like the design
     const vg = ctx.createRadialGradient(v.w / 2, v.h / 2, Math.min(v.w, v.h) * 0.45, v.w / 2, v.h / 2, Math.max(v.w, v.h) * 0.78);
     vg.addColorStop(0, 'rgba(8,10,14,0)'); vg.addColorStop(1, 'rgba(8,10,14,.5)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, v.w, v.h);
+    // a bouncing gold arrow over each thing a selected worker is working on
+    for (const m of marks) {
+      const y = m[1] + Math.sin(now * 6) * 5 * z, s = Math.max(9, 12 * z);
+      ctx.beginPath(); ctx.moveTo(m[0] - s, y - s * 1.1); ctx.lineTo(m[0] + s, y - s * 1.1); ctx.lineTo(m[0], y + s * 0.5); ctx.closePath();
+      ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#3E2A0A'; ctx.stroke(); ctx.fillStyle = '#FFE08A'; ctx.fill();
+    }
     // bars
     for (const b of bars) {
       const w = b[4] * z, h = Math.max(3, 4 * z);

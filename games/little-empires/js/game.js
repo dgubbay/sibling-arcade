@@ -607,6 +607,11 @@
       if (g.state.over) { updateTop(); showEnd(); }
     }
     if (ui.place) ui.place.ok = S.canPlace(g, g.state.human, ui.place.type, ui.place.x, ui.place.y);
+    // what are the selected workers working on? (shown with a glow and an arrow)
+    ui.jobs = new Set();
+    for (const id of ui.sel) { const u = g.state.ents[id]; if (!u || u.k !== 'u' || u.o !== g.state.human || u.t !== 'worker') continue;
+      if ((u.st === 'gather' || u.st === 'build' || u.st === 'farm' || (u.st === 'return' && u.job === 'gather')) && u.tg) ui.jobs.add(u.tg);
+      else if (u.st === 'return' && u.job === 'farm' && u.fm) ui.jobs.add(u.fm); }
     R.draw(c2d, g, view, ui, now);
     miniTimer -= dt; if (miniTimer <= 0) { miniTimer = 0.2; R.drawMini(miniCtx, g, view, mini.width, mini.height, ui, now); }
   }
