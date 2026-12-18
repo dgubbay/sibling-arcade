@@ -265,24 +265,50 @@
     if (e.k === 'b' && g.state.players[e.o].team === me().team) return true;
     return !!rt.explored[e.y * rt.W + e.x];
   }
-  function pickAt(sx, sy) {
+  // The picture of a tree, bush, herd or rock outcrop is taller and wider than the tile it stands on,
+  // so resources are picked by where they are drawn on screen, with room for a finger.
+  const NODE_BOX = { tree: [26, 78, 12], berry: [30, 44, 14], deer: [34, 50, 12], gold: [64, 56, 34], iron: [64, 56, 34], stone: [64, 56, 34] };   // half-width, height above, depth below
+  function pickNode(sx, sy) {
+    const z = view.z, rt = g.rt; let best = null, bd = 1e9;
+    for (const n of rt.nodes) {
+      if (n.dead || !rt.explored[n.y * rt.W + n.x]) continue;
+      const d = D.nodes[n.t], b = NODE_BOX[n.t], p = R.toScreen(view, n.x + d.w / 2, n.y + d.h / 2);
+      if (Math.abs(sx - p[0]) > b[0] * z + 6 || sy < p[1] - b[1] * z - 6 || sy > p[1] + b[2] * z + 6) continue;
+      const dist = Math.hypot(sx - p[0], sy - (p[1] - b[1] * z * 0.35));
+      if (dist < bd) { bd = dist; best = n; }
+    }
+    return best;
+  }
+  function pickUnit(sx, sy) {
     const z = view.z; let best = null, bd = 30;
     for (const u of g.rt.units) {
       if (u.dead || !seen(u)) continue;
       const p = R.toScreen(view, u.x, u.y), d = Math.hypot(sx - p[0], sy - (p[1] - 16 * z)) - (u.o === g.state.human ? 4 : 0);
       if (d < bd) { bd = d; best = u; }
     }
-    if (best) return best;
-    // buildings and trees are tall, so also look a little further down the screen for their footprint
+    return best;
+  }
+  function pickBuilding(sx, sy) {
+    // buildings are tall, so also look a little further down the screen for their footprint
     for (const k of [0, 14, 28, 44]) {
-      const w = R.toWorld(view, sx, sy + k * z), x = Math.floor(w[0]), y = Math.floor(w[1]);
+      const w = R.toWorld(view, sx, sy + k * view.z), x = Math.floor(w[0]), y = Math.floor(w[1]);
       if (x < 0 || y < 0 || x >= g.rt.W || y >= g.rt.H) continue;
       const e = S.get(g, g.rt.occ[y * g.rt.W + x]);
-      if (!e || !seen(e)) continue;
-      if (e.k === 'b') { const d = D.buildings[e.t], tall = e.t === 'farm' ? 0 : d.w >= 3 || e.t === 'tower' ? 44 : d.w === 2 ? 28 : 14; if (k <= tall) return e; }
-      else if (k <= 14 || (e.t === 'tree' && k <= 28)) return e;
+      if (!e || e.k !== 'b' || !seen(e)) continue;
+      const d = D.buildings[e.t], tall = e.t === 'farm' ? 0 : d.w >= 3 || e.t === 'tower' ? 44 : d.w === 2 ? 28 : 14;
+      if (k <= tall) return e;
     }
     return null;
+  }
+  /* What is under the finger? With workers selected, a job wins over another unit standing on it:
+     tapping a berry bush means "gather here", even when a worker is already picking there. */
+  function pickAt(sx, sy, workersSelected) {
+    if (workersSelected) {
+      const n = pickNode(sx, sy); if (n) return n;
+      const b = pickBuilding(sx, sy);
+      if (b && b.o === g.state.human && (b.t === 'farm' || !b.done || b.hp < D.buildings[b.t].hp)) return b;
+    }
+    return pickUnit(sx, sy) || pickNode(sx, sy) || pickBuilding(sx, sy);
   }
   function centreOn(x, y) { view.cx = x; view.cy = y; clampView(); }
   function clampView() { view.cx = Math.max(0, Math.min(g.rt.W, view.cx)); view.cy = Math.max(0, Math.min(g.rt.H, view.cy)); }
@@ -291,13 +317,13 @@
     A.unlock();
     const w = R.toWorld(view, sx, sy), now = performance.now() / 1000, human = g.state.human;
     if (ui.place) return movePlace(w[0], w[1], true);
-    const e = pickAt(sx, sy), sel = selEnts(), units = myUnits(sel);
+    const sel = selEnts(), units = myUnits(sel), e = pickAt(sx, sy, units.some(u => u.t === 'worker'));
     const selB = sel.length === 1 && sel[0].k === 'b' && sel[0].o === human ? sel[0] : null;
     if (units.length) {
       const ids = units.map(u => u.id), wk = units.filter(u => u.t === 'worker').map(u => u.id);
       if (e && e.k === 'u' && e.o === human) return selectUnit(e, now);
       if (e && e.k === 'r') {
-        if (wk.length) { S.cmdGather(g, wk, e.id); ping(w, '#ffe680'); A.play('go'); const rest = ids.filter(i => wk.indexOf(i) < 0); if (rest.length) S.cmdMove(g, rest, w[0], w[1], true); return; }
+        if (wk.length) { S.cmdGather(g, wk, e.id); ping(w, '#ffe680'); A.play('go'); toast((wk.length > 1 ? wk.length + ' workers are' : 'Worker is') + ' off to gather ' + D.resNames[D.nodes[e.t].res].toLowerCase() + '.', 'good'); const rest = ids.filter(i => wk.indexOf(i) < 0); if (rest.length) S.cmdMove(g, rest, w[0], w[1], true); return; }
         S.cmdMove(g, ids, w[0], w[1], true); ping(w, '#fff'); A.play('go'); return;
       }
       if (e && e.o != null && S.enemies(g, human, e.o)) { S.cmdAttack(g, ids, e.id); ping(w, '#ff6b5e'); A.play('go'); return; }
@@ -604,7 +630,7 @@
         const a = Array.from(pts.values()), d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
         view.z = Math.max(0.38, Math.min(1.6, gesture.pinch.z * d / Math.max(20, gesture.pinch.d))); return;
       }
-      if (!gesture.moved && Math.hypot(p.x - gesture.sx, p.y - gesture.sy) > 10) gesture.moved = true;
+      if (!gesture.moved && Math.hypot(p.x - gesture.sx, p.y - gesture.sy) > (e.pointerType === 'mouse' ? 8 : 18)) gesture.moved = true;   // a finger wobbles more than a mouse
       if (gesture.moved && !gesture.pinch) {
         if (gesture.box) ui.box = { x0: gesture.sx, y0: gesture.sy, x1: p.x, y1: p.y };
         else { const a = (p.x - gesture.lx) / (R.HW * view.z), b = (p.y - gesture.ly) / (R.HH * view.z); view.cx -= (a + b) / 2; view.cy -= (b - a) / 2; clampView(); }
@@ -617,7 +643,7 @@
       if (!gesture) return;
       if (pts.size === 0) {
         if (ui.box) { boxSelect(ui.box); ui.box = null; ui.boxMode = false; }
-        else if (!gesture.moved && e.type === 'pointerup' && performance.now() - gesture.t < 700) tap(p.x, p.y);
+        else if (!gesture.moved && e.type === 'pointerup' && performance.now() - gesture.t < 1200) tap(p.x, p.y);
         gesture = null;
       } else gesture.pinch = null;
     };
