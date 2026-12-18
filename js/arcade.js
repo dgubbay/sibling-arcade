@@ -4,10 +4,14 @@
   'use strict';
   const PLAYERS = window.ARCADE_PLAYERS;
   // Games that can be played. A tile in index.html with data-game="<id>" opens it.
+  const KIT = ['games/kit/kit.js'], KIT_CSS = ['games/kit/kit.css'];
   const GAMES = {
     'little-empires': { css: ['games/little-empires/css/game.css'],
-      js: ['data', 'map', 'sim', 'ai', 'art-units', 'art-buildings', 'art-world', 'render', 'audio', 'game'].map(f => 'games/little-empires/js/' + f + '.js') }
+      js: ['data', 'map', 'sim', 'ai', 'art-units', 'art-buildings', 'art-world', 'render', 'audio', 'game'].map(f => 'games/little-empires/js/' + f + '.js') },
+    'snow-sliders': { css: KIT_CSS, js: KIT.concat('games/snow-sliders/game.js') }
   };
+  // Tiles in index.html are matched to games by their title.
+  const TITLES = { 'Snow Sliders': 'snow-sliders', 'Flap Flap!': 'flap-flap', 'Slingshot Castle': 'slingshot-castle', 'Beat Jumper': 'beat-jumper', 'Stick Kingdom': 'stick-kingdom' };
   const $ = id => document.getElementById(id);
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -75,6 +79,17 @@
     if (current && current.stop) current.stop();
     current = null; $('stage').innerHTML = ''; $('stage').hidden = true; $('shell').hidden = false;
   }
+
+  // A game that has been built gets the same "Ready to Play" badge and Play button as the first tile.
+  (function markReady() {
+    const first = document.querySelector('.ga-tile[data-game]'), badge = first.querySelector('span'), play = first.querySelector('.ga-play');
+    document.querySelectorAll('.ga-tile:not([data-game])').forEach(tile => {
+      const id = TITLES[tile.querySelector('h3').textContent.trim()]; if (!id || !GAMES[id]) return;
+      tile.dataset.game = id;
+      tile.querySelector('span').replaceWith(badge.cloneNode(true));
+      const b = play.cloneNode(true); b.removeAttribute('id'); tile.querySelector('p').after(b);
+    });
+  })();
 
   // First visit: ask who is playing. After that, go straight to that player's arcade.
   const last = store.get('arcade.player');
