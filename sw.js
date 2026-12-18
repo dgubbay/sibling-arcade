@@ -1,6 +1,6 @@
 /* Offline support. Every file the arcade needs is saved on the tablet the first time it is opened.
    Change VERSION whenever any file changes, so tablets fetch the new copy next time they are online. */
-const VERSION = 'arcade-v4';
+const VERSION = 'arcade-v5';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/arcade.css', 'js/players.js', 'js/arcade.js',
   'fonts/chakra-petch-500.woff2', 'fonts/chakra-petch-600.woff2', 'fonts/chakra-petch-700.woff2', 'fonts/inter.woff2', 'fonts/cinzel.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2',
@@ -13,7 +13,8 @@ const FILES = [
   'games/little-empires/js/render.js', 'games/little-empires/js/audio.js',
   'games/little-empires/js/game.js',
   'games/little-empires/art/title.svg', 'games/little-empires/art/victory.svg', 'games/little-empires/art/map-thessaly.svg',
-  'games/kit/kit.js', 'games/kit/kit.css', 'games/snow-sliders/game.js'
+  'games/kit/kit.js', 'games/kit/kit.css', 'games/snow-sliders/game.js',
+  'games/flap-flap/game.js'
 ];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
