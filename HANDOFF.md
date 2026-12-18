@@ -6,13 +6,13 @@ Paste or attach this file at the start of a new Claude Code session to carry on 
 
 A kids' arcade for tablets, built as an installable, offline web app (no app store). Four players modelled on the owner's kids (Elle, Aiden, Liv, Zoe) can play any of the mini games. The owner is not a programmer: explain things in plain language and do the technical steps for them where possible.
 
-- Repo: `dgubbay/sibling-arcade` on GitHub, branch `main`. Private at the time of writing.
-- Intended web address: https://dgubbay.github.io/sibling-arcade/
+- Repo: `dgubbay/sibling-arcade` on GitHub, branch `main`. Public since 17 December 2026, with GitHub Pages on.
+- Web address: https://dgubbay.github.io/sibling-arcade/
 - Plain HTML, CSS and JavaScript. No build step, no dependencies. Serve the folder with any static server (`python3 -m http.server 8000`).
 
 ## First jobs for the new session
 
-The owner has approved making the repo public with the kids' real first names and avatars in it. The previous (cloud) session could not change repository settings, so these are still open:
+The owner has approved making the repo public with the kids' real first names and avatars in it. Jobs 1 to 4 are done (17 December 2026). Job 5 is still open:
 
 1. Clone `dgubbay/sibling-arcade`.
 2. Make the repo public.
@@ -29,10 +29,12 @@ The owner has approved making the repo public with the kids' real first names an
   - `js/map.js`: Plains of Thessaly generator and A* pathfinding.
   - `js/sim.js`: the whole simulation, with no drawing code. Game state is plain JSON, so it also runs in Node for testing.
   - `js/ai.js`: computer opponents (Recruit and Soldier).
-  - `js/render.js`: isometric drawing, all art drawn in code, fog of war, minimap.
+  - `js/render.js`: isometric drawing, fog of war, minimap. Walls are drawn in code; everything else is stamped from the art files.
+  - `js/art-units.js`, `js/art-buildings.js`, `js/art-world.js`, `art/`: soldiers, buildings, scenery and screen pictures taken from the owner's "Little Empires: Age of Heroes" design canvas (bronze and obsidian look). The canvas also shows things the game does not have yet (ships, siege, Empire Era, monuments, two more maps, tutorial, battle briefings).
   - `js/audio.js`: synthesized sound effects and optional read-aloud.
   - `js/game.js`: screens, on-screen panels, touch and mouse input, advisor, History Book, end screen.
-  - `css/game.css`: styles.
+  - `css/game.css`: styles. Cinzel for titles, Barlow Condensed for labels and numbers, Barlow for reading.
+  - Team banners follow the design: Greeks blue circle, Romans red square, Macedon gold star, green triangle for a repeated nation (`D.palette` in `data.js`). The Scout Rider borrows a light cavalry drawing, the Blacksmith borrows the Siege Workshop drawing, and buildings look the same in both eras.
 
 ### Little Empires: what works
 
