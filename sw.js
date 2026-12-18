@@ -1,9 +1,9 @@
 /* Offline support. Every file the arcade needs is saved on the tablet the first time it is opened.
    Change VERSION whenever any file changes, so tablets fetch the new copy next time they are online. */
-const VERSION = 'arcade-v2';
+const VERSION = 'arcade-v3';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/arcade.css', 'js/players.js', 'js/arcade.js',
-  'fonts/fredoka.woff2', 'fonts/cinzel.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2',
+  'fonts/chakra-petch-500.woff2', 'fonts/chakra-petch-600.woff2', 'fonts/chakra-petch-700.woff2', 'fonts/inter.woff2', 'fonts/cinzel.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2',
   'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'avatars/elle.webp', 'avatars/aiden.webp', 'avatars/liv.webp', 'avatars/zoe.webp',

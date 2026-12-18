@@ -43,4 +43,4 @@ python3 -m http.server 8000
 - `games/little-empires/`: the strategy game (`data`, `map`, `sim`, `ai`, `render`, `audio`, `game`)
 - `games/little-empires/js/art-*.js` and `games/little-empires/art/`: the soldiers, buildings, scenery and screen pictures, taken from the "Little Empires: Age of Heroes" design canvas (bronze and obsidian art direction)
 - `sw.js`, `manifest.webmanifest`, `icons/`: install and offline support
-- `fonts/`: Fredoka for the arcade; Cinzel, Barlow and Barlow Condensed for Little Empires (all SIL Open Font License)
+- `fonts/`: Chakra Petch and Inter (arcade), Cinzel, Barlow and Barlow Condensed (Little Empires), all SIL Open Font License

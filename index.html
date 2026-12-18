@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Sibling Arcade</title>
-<meta name="claude:search" content="A kids' game arcade for tablets. Pick one of four cartoon players, then choose a game from the marquee menu. Little Empires, a simple real-time strategy game about ancient Greeks, Romans and Macedonians, is playable; five more mini games are marked coming soon. Dark navy arcade look with a lit marquee title.">
+<meta name="claude:search" content="A kids' game arcade for tablets. Pick one of four cartoon players, then choose a game from a grid of illustrated tiles. Little Empires, a simple real-time strategy game about ancient Greeks, Romans and Macedonians, is playable; five more mini games are marked coming soon. Dark navy arcade look with a glowing gold title.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#16213e">
+<meta name="theme-color" content="#070910">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,27 +16,220 @@
 <link rel="stylesheet" href="css/arcade.css">
 </head>
 <body>
-<main id="arcade">
-  <header class="marquee" aria-label="Sibling Arcade">
-    <div class="bulbs" aria-hidden="true"></div>
-    <h1>Sibling <span>Arcade</span></h1>
-  </header>
+<!-- The markup below follows the "Sibling Arcade" design canvas (Arcade home and Who is playing boards). -->
+<div id="shell">
+<main id="arcade" style="min-height: 100%; box-sizing: border-box; background: #070910; color: #e8ecf4; font-family: 'Inter', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.5">
 
-  <section id="pick" class="screen">
-    <h2>Who is playing?</h2>
-    <div id="players" class="players"></div>
-  </section>
+<header style="background: #070910; border-bottom: 1px solid #1c2334">
+<div style="max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 10px 24px; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg aria-hidden="true" width="34" height="36" viewBox="0 0 34 36"><polygon points="17,2 32,10 17,18 2,10" fill="#ffe9a8"/><polygon points="2,10 17,18 17,34 2,26" fill="#f2b84b"/><polygon points="17,18 32,10 32,26 17,34" fill="#a8661a"/><polygon points="17,7 24,10.6 17,14.2 10,10.6" fill="#a8661a"/></svg>
+<span style="font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; color: #ffffff; font-size: 20px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase"><span style="color: #f2b84b">Arcade</span></span>
+</div>
+<button class="ga-chip" id="chip" type="button" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 16px 4px 4px; border: 1px solid #2a3449; border-radius: 9999px; background-color: #111724; color: #ffffff">
+<span style="display: block; width: 36px; height: 36px; border-radius: 9999px; overflow: hidden; " data-tint><img data-img src="" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></span>
+<span style="font-size: 14px; font-weight: 600" data-me></span>
+<span style="font-size: 14px; color: #aab4c5">Switch Player</span>
+</button>
+</div>
+</header>
 
-  <section id="menu" class="screen" hidden>
-    <div class="playing">
-      <img id="meImg" alt="">
-      <p>Playing as <strong id="meName"></strong></p>
-      <button id="swap" class="ghost" type="button">Switch player</button>
-    </div>
-    <div id="games" class="games"></div>
-    <p id="offline" class="note"></p>
-  </section>
+<div id="home" style="display: flex; flex-direction: column">
+
+<section style="position: relative; overflow: hidden; background: #0b1024; border-bottom: 1px solid #1c2334">
+<svg aria-hidden="true" viewBox="0 0 1440 440" preserveAspectRatio="xMidYMax slice" style="position: absolute; inset: 0; display: block; width: 100%; height: 100%">
+<defs>
+<linearGradient id="arSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#060817"/><stop offset=".55" stop-color="#141a3a"/><stop offset="1" stop-color="#3a2456"/></linearGradient>
+<radialGradient id="arGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".7"/><stop offset=".35" stop-color="#f2b84b" stop-opacity=".28"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient>
+<linearGradient id="arFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1024"/><stop offset="1" stop-color="#070910"/></linearGradient>
+</defs>
+<rect width="1440" height="300" fill="url(#arSky) #141a3a"/>
+<circle cx="673" cy="250" r="1" fill="#ffffff" fill-opacity="0.55"/><circle cx="1343" cy="20" r="1" fill="#ffffff" fill-opacity="0.8"/><circle cx="202" cy="101" r="1.6" fill="#ffffff" fill-opacity="0.35"/><circle cx="1049" cy="62" r="1" fill="#ffffff" fill-opacity="0.35"/><circle cx="898" cy="115" r="1" fill="#ffffff" fill-opacity="0.35"/><circle cx="195" cy="149" r="1.2" fill="#ffffff" fill-opacity="0.35"/><circle cx="1168" cy="39" r="1" fill="#ffffff" fill-opacity="0.8"/><circle cx="1294" cy="157" r="1" fill="#ffffff" fill-opacity="0.8"/><circle cx="1209" cy="109" r="1" fill="#ffffff" fill-opacity="0.35"/><circle cx="105" cy="150" r="1" fill="#ffffff" fill-opacity="0.55"/><circle cx="868" cy="44" r="1.6" fill="#ffffff" fill-opacity="0.35"/><circle cx="1179" cy="86" r="1.6" fill="#ffffff" fill-opacity="0.8"/><circle cx="380" cy="34" r="1.6" fill="#ffffff" fill-opacity="0.8"/><circle cx="1318" cy="56" r="1.2" fill="#ffffff" fill-opacity="0.35"/><circle cx="1131" cy="190" r="1" fill="#ffffff" fill-opacity="0.8"/><circle cx="132" cy="166" r="1" fill="#ffffff" fill-opacity="0.55"/><circle cx="1403" cy="144" r="1.2" fill="#ffffff" fill-opacity="0.55"/><circle cx="963" cy="157" r="1.2" fill="#ffffff" fill-opacity="0.55"/><circle cx="623" cy="71" r="1" fill="#ffffff" fill-opacity="0.8"/><circle cx="509" cy="28" r="1.6" fill="#ffffff" fill-opacity="0.55"/><circle cx="1085" cy="134" r="1.2" fill="#ffffff" fill-opacity="0.8"/><circle cx="929" cy="81" r="1.6" fill="#ffffff" fill-opacity="0.35"/><circle cx="251" cy="139" r="1.2" fill="#ffffff" fill-opacity="0.35"/><circle cx="710" cy="46" r="1.2" fill="#ffffff" fill-opacity="0.55"/><circle cx="90" cy="179" r="1" fill="#ffffff" fill-opacity="0.8"/><circle cx="1183" cy="210" r="1.2" fill="#ffffff" fill-opacity="0.55"/><circle cx="727" cy="160" r="1.2" fill="#ffffff" fill-opacity="0.8"/><circle cx="944" cy="25" r="1" fill="#ffffff" fill-opacity="0.55"/><circle cx="980" cy="186" r="1.6" fill="#ffffff" fill-opacity="0.35"/><circle cx="134" cy="195" r="1.6" fill="#ffffff" fill-opacity="0.55"/><circle cx="1335" cy="155" r="1.6" fill="#ffffff" fill-opacity="0.55"/><circle cx="592" cy="191" r="1.2" fill="#ffffff" fill-opacity="0.8"/><circle cx="720" cy="13" r="1.2" fill="#ffffff" fill-opacity="0.55"/><circle cx="354" cy="164" r="1" fill="#ffffff" fill-opacity="0.55"/><circle cx="130" cy="63" r="1.2" fill="#ffffff" fill-opacity="0.35"/><circle cx="517" cy="109" r="1.2" fill="#ffffff" fill-opacity="0.55"/><circle cx="175" cy="50" r="1.2" fill="#ffffff" fill-opacity="0.55"/><circle cx="1135" cy="79" r="1" fill="#ffffff" fill-opacity="0.55"/><circle cx="1136" cy="79" r="1.6" fill="#ffffff" fill-opacity="0.55"/><circle cx="744" cy="182" r="1.2" fill="#ffffff" fill-opacity="0.35"/><circle cx="319" cy="29" r="1" fill="#ffffff" fill-opacity="0.35"/><circle cx="485" cy="176" r="1" fill="#ffffff" fill-opacity="0.35"/><circle cx="1003" cy="220" r="1.6" fill="#ffffff" fill-opacity="0.35"/><circle cx="548" cy="80" r="1" fill="#ffffff" fill-opacity="0.35"/><circle cx="868" cy="144" r="1.2" fill="#ffffff" fill-opacity="0.8"/><circle cx="1169" cy="89" r="1" fill="#ffffff" fill-opacity="0.8"/>
+<ellipse cx="720" cy="300" rx="620" ry="150" fill="url(#arGlow) none"/>
+<rect y="300" width="1440" height="140" fill="url(#arFloor) #070910"/>
+<g stroke="#f2b84b" stroke-opacity=".34" stroke-width="1.5"><line x1="720" y1="300" x2="-1260" y2="440"/><line x1="720" y1="300" x2="-1080" y2="440"/><line x1="720" y1="300" x2="-900" y2="440"/><line x1="720" y1="300" x2="-720" y2="440"/><line x1="720" y1="300" x2="-540" y2="440"/><line x1="720" y1="300" x2="-360" y2="440"/><line x1="720" y1="300" x2="-180" y2="440"/><line x1="720" y1="300" x2="0" y2="440"/><line x1="720" y1="300" x2="180" y2="440"/><line x1="720" y1="300" x2="360" y2="440"/><line x1="720" y1="300" x2="540" y2="440"/><line x1="720" y1="300" x2="720" y2="440"/><line x1="720" y1="300" x2="900" y2="440"/><line x1="720" y1="300" x2="1080" y2="440"/><line x1="720" y1="300" x2="1260" y2="440"/><line x1="720" y1="300" x2="1440" y2="440"/><line x1="720" y1="300" x2="1620" y2="440"/><line x1="720" y1="300" x2="1800" y2="440"/><line x1="720" y1="300" x2="1980" y2="440"/><line x1="720" y1="300" x2="2160" y2="440"/><line x1="720" y1="300" x2="2340" y2="440"/><line x1="720" y1="300" x2="2520" y2="440"/><line x1="720" y1="300" x2="2700" y2="440"/><line x1="0" y1="300" x2="1440" y2="300"/><line x1="0" y1="308" x2="1440" y2="308"/><line x1="0" y1="320" x2="1440" y2="320"/><line x1="0" y1="338" x2="1440" y2="338"/><line x1="0" y1="364" x2="1440" y2="364"/><line x1="0" y1="402" x2="1440" y2="402"/></g>
+<line x1="0" y1="300" x2="1440" y2="300" stroke="#ffd27a" stroke-opacity=".8" stroke-width="2"/>
+</svg>
+
+<div style="position: relative; max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 56px 24px 64px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px 40px">
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
+<span style="font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #f2b84b">Playing as <span data-me></span></span>
+<h1 style="margin: 0; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: clamp(64px, 10vw, 128px); line-height: 1; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #fff3d6; text-shadow: 0 1px 0 #e2a23c, 0 2px 0 #c98a2b, 0 3px 0 #a86c1c, 0 4px 0 #7d4c10, 0 5px 0 #4f2f08, 0 14px 28px rgba(0,0,0,.75)">Arcade</h1>
+<p id="offline" style="margin: 0; min-height: 1.45em; font-size: 18px; line-height: 1.45; color: #e8ecf4; text-shadow: 0 2px 12px rgba(0,0,0,.8)"></p>
+</div>
+<div id="seats" role="group" aria-label="Switch player" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: #0e131d; border: 1px solid #232c3f; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.05)">
+
+</div>
+</div>
+</section>
+
+<div style="width: 100%; max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 56px 24px 72px; display: flex; flex-direction: column; gap: 32px">
+
+<h2 style="margin: 0; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 40px; line-height: 1.15; font-weight: 700; letter-spacing: 0.01em; color: #ffffff">Pick a game, <span data-me></span></h2>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 20px">
+
+<article class="ga-tile" data-game="little-empires" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 12px 12px 20px; border-radius: 16px; background: linear-gradient(180deg, #1b2436 0%, #0f141e 100%); border: 1px solid #b57a1c; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #04060a, 0 24px 32px -14px rgba(0,0,0,.85), 0 0 28px -8px rgba(242,184,75,.5)">
+<div style="height: 184px; border-radius: 10px; background: radial-gradient(ellipse 72% 56% at 50% 90%, rgba(242,184,75,.36), rgba(242,184,75,0) 70%), linear-gradient(180deg, #080b13 0%, #121a2a 100%); box-shadow: inset 0 2px 10px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center">
+<svg class="ga-icon" aria-hidden="true" viewBox="0 0 360 380" style="display: block; height: 164px; width: auto; filter: drop-shadow(0 8px 8px rgba(0,0,0,.6))">
+<defs>
+<radialGradient id="shRim" cx=".3" cy=".24" r=".95"><stop offset="0" stop-color="#fff3c9"/><stop offset=".28" stop-color="#f2bd5a"/><stop offset=".62" stop-color="#b6721d"/><stop offset="1" stop-color="#553006"/></radialGradient>
+<radialGradient id="shFace" cx=".32" cy=".26" r=".9"><stop offset="0" stop-color="#e8506a"/><stop offset=".42" stop-color="#a81c38"/><stop offset="1" stop-color="#3f0817"/></radialGradient>
+<radialGradient id="shBoss" cx=".34" cy=".3" r=".8"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#f2b84b"/><stop offset="1" stop-color="#8a5412"/></radialGradient>
+</defs>
+<ellipse cx="180" cy="360" rx="124" ry="13" fill="#000000" fill-opacity=".5"/>
+<line x1="44" y1="356" x2="296" y2="46" stroke="#4a2d14" stroke-width="9" stroke-linecap="round"/><line x1="42.5" y1="354.5" x2="294.5" y2="44.5" stroke="#a9733a" stroke-width="2.5" stroke-linecap="round"/><polygon points="296.0,46.0 296.9,27.4 327.5,7.2" fill="#f1f5fa"/><polygon points="296.0,46.0 314.0,41.3 327.5,7.2" fill="#8894a6"/><line x1="316" y1="356" x2="64" y2="46" stroke="#4a2d14" stroke-width="9" stroke-linecap="round"/><line x1="314.5" y1="354.5" x2="62.5" y2="44.5" stroke="#a9733a" stroke-width="2.5" stroke-linecap="round"/><polygon points="64.0,46.0 46.0,41.3 32.5,7.2" fill="#f1f5fa"/><polygon points="64.0,46.0 63.1,27.4 32.5,7.2" fill="#8894a6"/>
+<circle cx="180" cy="190" r="140" fill="#3a2005"/>
+<circle cx="180" cy="188" r="138" fill="url(#shRim) #d9952f"/>
+<circle cx="310.0" cy="190.0" r="3.2" fill="#6a3d0c"/><circle cx="309.1" cy="189.1" r="1.3" fill="#ffe9b0"/><circle cx="303.6" cy="230.2" r="3.2" fill="#6a3d0c"/><circle cx="302.7" cy="229.3" r="1.3" fill="#ffe9b0"/><circle cx="285.2" cy="266.4" r="3.2" fill="#6a3d0c"/><circle cx="284.3" cy="265.5" r="1.3" fill="#ffe9b0"/><circle cx="256.4" cy="295.2" r="3.2" fill="#6a3d0c"/><circle cx="255.5" cy="294.3" r="1.3" fill="#ffe9b0"/><circle cx="220.2" cy="313.6" r="3.2" fill="#6a3d0c"/><circle cx="219.3" cy="312.7" r="1.3" fill="#ffe9b0"/><circle cx="180.0" cy="320.0" r="3.2" fill="#6a3d0c"/><circle cx="179.1" cy="319.1" r="1.3" fill="#ffe9b0"/><circle cx="139.8" cy="313.6" r="3.2" fill="#6a3d0c"/><circle cx="138.9" cy="312.7" r="1.3" fill="#ffe9b0"/><circle cx="103.6" cy="295.2" r="3.2" fill="#6a3d0c"/><circle cx="102.7" cy="294.3" r="1.3" fill="#ffe9b0"/><circle cx="74.8" cy="266.4" r="3.2" fill="#6a3d0c"/><circle cx="73.9" cy="265.5" r="1.3" fill="#ffe9b0"/><circle cx="56.4" cy="230.2" r="3.2" fill="#6a3d0c"/><circle cx="55.5" cy="229.3" r="1.3" fill="#ffe9b0"/><circle cx="50.0" cy="190.0" r="3.2" fill="#6a3d0c"/><circle cx="49.1" cy="189.1" r="1.3" fill="#ffe9b0"/><circle cx="56.4" cy="149.8" r="3.2" fill="#6a3d0c"/><circle cx="55.5" cy="148.9" r="1.3" fill="#ffe9b0"/><circle cx="74.8" cy="113.6" r="3.2" fill="#6a3d0c"/><circle cx="73.9" cy="112.7" r="1.3" fill="#ffe9b0"/><circle cx="103.6" cy="84.8" r="3.2" fill="#6a3d0c"/><circle cx="102.7" cy="83.9" r="1.3" fill="#ffe9b0"/><circle cx="139.8" cy="66.4" r="3.2" fill="#6a3d0c"/><circle cx="138.9" cy="65.5" r="1.3" fill="#ffe9b0"/><circle cx="180.0" cy="60.0" r="3.2" fill="#6a3d0c"/><circle cx="179.1" cy="59.1" r="1.3" fill="#ffe9b0"/><circle cx="220.2" cy="66.4" r="3.2" fill="#6a3d0c"/><circle cx="219.3" cy="65.5" r="1.3" fill="#ffe9b0"/><circle cx="256.4" cy="84.8" r="3.2" fill="#6a3d0c"/><circle cx="255.5" cy="83.9" r="1.3" fill="#ffe9b0"/><circle cx="285.2" cy="113.6" r="3.2" fill="#6a3d0c"/><circle cx="284.3" cy="112.7" r="1.3" fill="#ffe9b0"/><circle cx="303.6" cy="149.8" r="3.2" fill="#6a3d0c"/><circle cx="302.7" cy="148.9" r="1.3" fill="#ffe9b0"/>
+<circle cx="180" cy="188" r="121" fill="#3f2206"/>
+<circle cx="180" cy="190" r="117" fill="url(#shFace) #8e1630"/>
+<circle cx="180" cy="190" r="104" fill="none" stroke="#f2b84b" stroke-width="2" stroke-opacity=".55"/>
+<polygon points="176.2,164.3 180.0,92.0 180.0,168.0" fill="#ffe08a"/><polygon points="180.0,168.0 180.0,92.0 183.8,164.3" fill="#c4841f"/><polygon points="186.3,164.8 206.0,127.2 188.4,169.7" fill="#ffe08a"/><polygon points="188.4,169.7 206.0,127.2 193.4,167.7" fill="#c4841f"/><polygon points="195.5,169.1 249.3,120.7 195.6,174.4" fill="#ffe08a"/><polygon points="195.6,174.4 249.3,120.7 200.9,174.5" fill="#c4841f"/><polygon points="202.3,176.6 242.8,164.0 200.3,181.6" fill="#ffe08a"/><polygon points="200.3,181.6 242.8,164.0 205.2,183.7" fill="#c4841f"/><polygon points="205.7,186.2 278.0,190.0 202.0,190.0" fill="#ffe08a"/><polygon points="202.0,190.0 278.0,190.0 205.7,193.8" fill="#c4841f"/><polygon points="205.2,196.3 242.8,216.0 200.3,198.4" fill="#ffe08a"/><polygon points="200.3,198.4 242.8,216.0 202.3,203.4" fill="#c4841f"/><polygon points="200.9,205.5 249.3,259.3 195.6,205.6" fill="#ffe08a"/><polygon points="195.6,205.6 249.3,259.3 195.5,210.9" fill="#c4841f"/><polygon points="193.4,212.3 206.0,252.8 188.4,210.3" fill="#ffe08a"/><polygon points="188.4,210.3 206.0,252.8 186.3,215.2" fill="#c4841f"/><polygon points="183.8,215.7 180.0,288.0 180.0,212.0" fill="#ffe08a"/><polygon points="180.0,212.0 180.0,288.0 176.2,215.7" fill="#c4841f"/><polygon points="173.7,215.2 154.0,252.8 171.6,210.3" fill="#ffe08a"/><polygon points="171.6,210.3 154.0,252.8 166.6,212.3" fill="#c4841f"/><polygon points="164.5,210.9 110.7,259.3 164.4,205.6" fill="#ffe08a"/><polygon points="164.4,205.6 110.7,259.3 159.1,205.5" fill="#c4841f"/><polygon points="157.7,203.4 117.2,216.0 159.7,198.4" fill="#ffe08a"/><polygon points="159.7,198.4 117.2,216.0 154.8,196.3" fill="#c4841f"/><polygon points="154.3,193.8 82.0,190.0 158.0,190.0" fill="#ffe08a"/><polygon points="158.0,190.0 82.0,190.0 154.3,186.2" fill="#c4841f"/><polygon points="154.8,183.7 117.2,164.0 159.7,181.6" fill="#ffe08a"/><polygon points="159.7,181.6 117.2,164.0 157.7,176.6" fill="#c4841f"/><polygon points="159.1,174.5 110.7,120.7 164.4,174.4" fill="#ffe08a"/><polygon points="164.4,174.4 110.7,120.7 164.5,169.1" fill="#c4841f"/><polygon points="166.6,167.7 154.0,127.2 171.6,169.7" fill="#ffe08a"/><polygon points="171.6,169.7 154.0,127.2 173.7,164.8" fill="#c4841f"/>
+<circle cx="180" cy="190" r="27" fill="#6a3d0c"/>
+<circle cx="180" cy="189" r="24" fill="url(#shBoss) #f2b84b"/>
+<ellipse cx="136" cy="128" rx="74" ry="34" transform="rotate(-38 136 128)" fill="#ffffff" fill-opacity=".12"/>
+<path d="M62 150 A126 126 0 0 1 150 66" fill="none" stroke="#fff8dc" stroke-width="3.5" stroke-linecap="round" stroke-opacity=".8"/>
+</svg>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 6px">
+<span style="display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 10px; border-radius: 6px; background: #0c2a20; border: 1px solid #1f9d6b; color: #6ff0b9; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase"><span style="display: block; width: 8px; height: 8px; border-radius: 9999px; background: #3ddba3; box-shadow: 0 0 8px #3ddba3"></span>Ready to Play</span>
+<h3 style="margin: 0; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 20px; line-height: 1.25; font-weight: 700; color: #ffffff">Little Empires</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #aab4c5">Build a city, train an army, win the ancient world.</p>
+<button class="ga-play" id="play-little-empires" type="button" style="margin-top: 8px; display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 28px; border: 0; border-radius: 10px; background: linear-gradient(180deg, #ffe08a 0%, #f2b84b 48%, #e09a2a 100%); color: #1a1206; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; box-shadow: inset 0 2px 0 rgba(255,255,255,.65), inset 0 -3px 0 rgba(122,70,12,.45), 0 4px 0 #8a5412, 0 12px 24px rgba(242,169,59,.3)">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#1a1206"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+Play
+</button>
+</div>
+</article>
+
+<article class="ga-tile" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 12px 12px 20px; border-radius: 16px; background: linear-gradient(180deg, #1b2436 0%, #0f141e 100%); border: 1px solid #2f5d78; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #04060a, 0 24px 32px -14px rgba(0,0,0,.85), 0 0 28px -8px rgba(92,200,240,.45)">
+<div style="height: 184px; border-radius: 10px; background: radial-gradient(ellipse 72% 56% at 50% 90%, rgba(92,200,240,.36), rgba(92,200,240,0) 70%), linear-gradient(180deg, #080b13 0%, #121a2a 100%); box-shadow: inset 0 2px 10px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center">
+<svg class="ga-icon" aria-hidden="true" viewBox="0 0 200 170" style="display: block; width: 100%; max-width: 200px; height: auto; filter: drop-shadow(0 8px 8px rgba(0,0,0,.6))">
+<ellipse cx="100" cy="151" rx="64" ry="15" fill="#04060a"/><path d="M36 141v10a64 15 0 0 0 128 0v-10z" fill="#131926"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="#27314a"/><ellipse cx="100" cy="141" rx="46" ry="10" fill="#5cc8f0" fill-opacity=".2"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="none" stroke="#5cc8f0" stroke-width="1.5" stroke-opacity=".85"/>
+<polygon points="62,64 28,136 58,139" fill="#63b9d9"/><polygon points="62,64 58,139 98,136" fill="#215d80"/>
+<polygon points="62,64 51,87 57,83 60,91" fill="#ffffff"/><polygon points="62,64 60,91 66,85 74,88" fill="#bfdcec"/>
+<polygon points="104,20 48,136 92,141" fill="#8ad9f2"/><polygon points="104,20 92,141 160,136" fill="#2b79a3"/>
+<polygon points="104,20 81.6,66.4 89,61 93,72 99.2,68.4" fill="#ffffff"/><polygon points="104,20 99.2,68.4 106,76 113,65 119,73 126.4,66.4" fill="#c4e2f2"/>
+<polygon points="118,122 148,113 157,119 127,129" fill="#ff7a6b"/><polygon points="118,122 127,129 127,134 118,127" fill="#a82a3a"/><polygon points="127,129 157,119 157,124 127,134" fill="#d8404d"/>
+</svg>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 6px">
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 6px; background: #2b1f08; border: 1px solid #b57a1c; color: #ffd27a; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">Up Next</span>
+<h3 style="margin: 0; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 20px; line-height: 1.25; font-weight: 700; color: #ffffff">Snow Sliders</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #aab4c5">Sled down the mountain and dodge the snowmen.</p>
+</div>
+</article>
+
+<article class="ga-tile" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 12px 12px 20px; border-radius: 16px; background: linear-gradient(180deg, #1b2436 0%, #0f141e 100%); border: 1px solid #2a3449; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #04060a, 0 24px 32px -14px rgba(0,0,0,.85)">
+<div style="height: 184px; border-radius: 10px; background: radial-gradient(ellipse 72% 56% at 50% 90%, rgba(61,219,163,.32), rgba(61,219,163,0) 70%), linear-gradient(180deg, #080b13 0%, #121a2a 100%); box-shadow: inset 0 2px 10px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center">
+<svg class="ga-icon" aria-hidden="true" viewBox="0 0 200 170" style="display: block; width: 100%; max-width: 200px; height: auto; filter: drop-shadow(0 8px 8px rgba(0,0,0,.6))">
+<ellipse cx="100" cy="151" rx="64" ry="15" fill="#04060a"/><path d="M36 141v10a64 15 0 0 0 128 0v-10z" fill="#131926"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="#27314a"/><ellipse cx="100" cy="141" rx="46" ry="10" fill="#3ddba3" fill-opacity=".2"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="none" stroke="#3ddba3" stroke-width="1.5" stroke-opacity=".85"/>
+<ellipse cx="100" cy="141" rx="34" ry="6" fill="#000000" fill-opacity=".4"/>
+<polygon points="62,92 34,76 44,100" fill="#178a66"/><polygon points="62,92 44,100 70,104" fill="#0e6349"/>
+<polygon points="84,86 94,24 62,48" fill="#1f9d75"/>
+<polygon points="62,92 122,74 154,88 112,110" fill="#3ddba3"/>
+<polygon points="62,92 112,110 96,122" fill="#178a66"/><polygon points="112,110 154,88 96,122" fill="#12755a"/>
+<polygon points="84,86 122,76 94,24" fill="#8af5cf"/>
+<polygon points="122,74 144,62 154,88" fill="#5ee8b6"/>
+<polygon points="144,62 172,80 154,88" fill="#ffd27a"/><polygon points="154,88 172,80 150,92" fill="#c98a2b"/>
+<circle cx="143" cy="75" r="3" fill="#07120e"/>
+</svg>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 6px">
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 6px; background: #1a2130; border: 1px solid #333e55; color: #aab4c5; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">Coming Soon</span>
+<h3 style="margin: 0; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 20px; line-height: 1.25; font-weight: 700; color: #ffffff">Flap Flap!</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #aab4c5">Tap to flap through the gaps.</p>
+</div>
+</article>
+
+<article class="ga-tile" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 12px 12px 20px; border-radius: 16px; background: linear-gradient(180deg, #1b2436 0%, #0f141e 100%); border: 1px solid #2a3449; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #04060a, 0 24px 32px -14px rgba(0,0,0,.85)">
+<div style="height: 184px; border-radius: 10px; background: radial-gradient(ellipse 72% 56% at 50% 90%, rgba(242,184,75,.32), rgba(242,184,75,0) 70%), linear-gradient(180deg, #080b13 0%, #121a2a 100%); box-shadow: inset 0 2px 10px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center">
+<svg class="ga-icon" aria-hidden="true" viewBox="0 0 200 170" style="display: block; width: 100%; max-width: 200px; height: auto; filter: drop-shadow(0 8px 8px rgba(0,0,0,.6))">
+<ellipse cx="100" cy="151" rx="64" ry="15" fill="#04060a"/><path d="M36 141v10a64 15 0 0 0 128 0v-10z" fill="#131926"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="#27314a"/><ellipse cx="100" cy="141" rx="46" ry="10" fill="#f2b84b" fill-opacity=".2"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="none" stroke="#f2b84b" stroke-width="1.5" stroke-opacity=".85"/>
+<polygon points="74,62 90,66 90,141 74,135" fill="#ecd6ad"/><polygon points="90,66 112,66 112,141 90,141" fill="#c7a473"/><polygon points="112,66 126,62 126,135 112,141" fill="#86663f"/>
+<polygon points="66,44 80,38 120,38 134,44 114,49 88,49" fill="#5a4129"/>
+<polygon points="66,44 88,49 88,71 66,65" fill="#f3e2bf"/><polygon points="88,49 114,49 114,71 88,71" fill="#d4b383"/><polygon points="114,49 134,44 134,65 114,71" fill="#957449"/>
+<polygon points="66,32 74,33.8 74,45.8 66,44" fill="#f3e2bf"/><polygon points="80,35.2 88,37 88,49 80,47.2" fill="#f3e2bf"/><polygon points="96,37 106,37 106,49 96,49" fill="#d4b383"/><polygon points="114,37 122,35.2 122,47.2 114,49" fill="#957449"/><polygon points="126,34.3 134,32 134,44 126,46.3" fill="#957449"/>
+<path d="M95 141V122a6 6 0 0 1 12 0v19z" fill="#3a2916"/>
+<polygon points="79,88 84,89.2 84,104 79,102.8" fill="#5a4129"/><polygon points="117,89.2 122,88 122,102.8 117,104" fill="#4a3620"/>
+<line x1="92" y1="92" x2="104" y2="92" stroke="#86663f" stroke-width="1.5"/><line x1="99" y1="106" x2="110" y2="106" stroke="#86663f" stroke-width="1.5"/><line x1="76" y1="118" x2="86" y2="120.5" stroke="#c7a473" stroke-width="1.5"/>
+<line x1="101" y1="44" x2="101" y2="8" stroke="#d9dde5" stroke-width="2"/><polygon points="101,8 127,15 101,23" fill="#ff7a6b"/><polygon points="101,16 127,15 101,23" fill="#c23a45"/>
+<line x1="20" y1="78" x2="26" y2="72" stroke="#aab4c5" stroke-width="2" stroke-linecap="round" stroke-opacity=".6"/><line x1="10" y1="90" x2="15" y2="85" stroke="#aab4c5" stroke-width="2" stroke-linecap="round" stroke-opacity=".35"/>
+<circle cx="40" cy="58" r="10" fill="#6f7888"/><circle cx="38" cy="56" r="8" fill="#8b93a3"/><circle cx="35.5" cy="53.5" r="3" fill="#d3d8e0"/>
+</svg>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 6px">
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 6px; background: #1a2130; border: 1px solid #333e55; color: #aab4c5; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">Coming Soon</span>
+<h3 style="margin: 0; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 20px; line-height: 1.25; font-weight: 700; color: #ffffff">Slingshot Castle</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #aab4c5">Pull back, let go, knock the towers down.</p>
+</div>
+</article>
+
+<article class="ga-tile" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 12px 12px 20px; border-radius: 16px; background: linear-gradient(180deg, #1b2436 0%, #0f141e 100%); border: 1px solid #2a3449; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #04060a, 0 24px 32px -14px rgba(0,0,0,.85)">
+<div style="height: 184px; border-radius: 10px; background: radial-gradient(ellipse 72% 56% at 50% 90%, rgba(255,95,196,.32), rgba(255,95,196,0) 70%), linear-gradient(180deg, #080b13 0%, #121a2a 100%); box-shadow: inset 0 2px 10px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center">
+<svg class="ga-icon" aria-hidden="true" viewBox="0 0 200 170" style="display: block; width: 100%; max-width: 200px; height: auto; filter: drop-shadow(0 8px 8px rgba(0,0,0,.6))">
+<ellipse cx="100" cy="151" rx="64" ry="15" fill="#04060a"/><path d="M36 141v10a64 15 0 0 0 128 0v-10z" fill="#131926"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="#27314a"/><ellipse cx="100" cy="141" rx="46" ry="10" fill="#ff5fc4" fill-opacity=".2"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="none" stroke="#ff5fc4" stroke-width="1.5" stroke-opacity=".85"/>
+<polygon points="48.0,109.5 61.0,116.0 61.0,32.0 48.0,25.5" fill="#f04bb0"/><polygon points="61.0,116.0 74.0,109.5 74.0,25.5 61.0,32.0" fill="#8a1c6a"/><polygon points="61.0,32.0 74.0,25.5 61.0,19.0 48.0,25.5" fill="#ffa6e4"/><polygon points="74.0,118.5 87.0,125.0 87.0,75.0 74.0,68.5" fill="#f04bb0"/><polygon points="87.0,125.0 100.0,118.5 100.0,68.5 87.0,75.0" fill="#8a1c6a"/><polygon points="87.0,75.0 100.0,68.5 87.0,62.0 74.0,68.5" fill="#ffa6e4"/><polygon points="100.0,127.5 113.0,134.0 113.0,68.0 100.0,61.5" fill="#f04bb0"/><polygon points="113.0,134.0 126.0,127.5 126.0,61.5 113.0,68.0" fill="#8a1c6a"/><polygon points="113.0,68.0 126.0,61.5 113.0,55.0 100.0,61.5" fill="#ffa6e4"/><polygon points="126.0,136.5 139.0,143.0 139.0,115.0 126.0,108.5" fill="#f04bb0"/><polygon points="139.0,143.0 152.0,136.5 152.0,108.5 139.0,115.0" fill="#8a1c6a"/><polygon points="139.0,115.0 152.0,108.5 139.0,102.0 126.0,108.5" fill="#ffa6e4"/>
+<path d="M113 58 Q128 30 139 62" fill="none" stroke="#ffe08a" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 6" stroke-opacity=".8"/>
+<polygon points="130.0,87.5 139.0,92.0 139.0,77.0 130.0,72.5" fill="#f2b84b"/><polygon points="139.0,92.0 148.0,87.5 148.0,72.5 139.0,77.0" fill="#a8661a"/><polygon points="139.0,77.0 148.0,72.5 139.0,68.0 130.0,72.5" fill="#fff0b8"/>
+</svg>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 6px">
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 6px; background: #1a2130; border: 1px solid #333e55; color: #aab4c5; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">Coming Soon</span>
+<h3 style="margin: 0; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 20px; line-height: 1.25; font-weight: 700; color: #ffffff">Beat Jumper</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #aab4c5">Jump the spikes in time with the music.</p>
+</div>
+</article>
+
+<article class="ga-tile" style="box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 12px 12px 20px; border-radius: 16px; background: linear-gradient(180deg, #1b2436 0%, #0f141e 100%); border: 1px solid #2a3449; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #04060a, 0 24px 32px -14px rgba(0,0,0,.85)">
+<div style="height: 184px; border-radius: 10px; background: radial-gradient(ellipse 72% 56% at 50% 90%, rgba(255,107,107,.32), rgba(255,107,107,0) 70%), linear-gradient(180deg, #080b13 0%, #121a2a 100%); box-shadow: inset 0 2px 10px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.05); display: flex; align-items: center; justify-content: center">
+<svg class="ga-icon" aria-hidden="true" viewBox="0 0 200 170" style="display: block; width: 100%; max-width: 200px; height: auto; filter: drop-shadow(0 8px 8px rgba(0,0,0,.6))">
+<ellipse cx="100" cy="151" rx="64" ry="15" fill="#04060a"/><path d="M36 141v10a64 15 0 0 0 128 0v-10z" fill="#131926"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="#27314a"/><ellipse cx="100" cy="141" rx="46" ry="10" fill="#ff6b6b" fill-opacity=".2"/><ellipse cx="100" cy="141" rx="64" ry="15" fill="none" stroke="#ff6b6b" stroke-width="1.5" stroke-opacity=".85"/>
+<line x1="44.0" y1="134.0" x2="61.6" y2="114.8" stroke="#6b4526" stroke-width="6" stroke-linecap="round"/><circle cx="44.0" cy="134.0" r="5.5" fill="#f2b84b"/><polygon points="57.5,111.1 138.5,22.6 152.0,16.0 142.5,26.3 61.6,114.8" fill="#f4f7fb"/><polygon points="65.6,118.5 146.6,30.0 152.0,16.0 142.5,26.3 61.6,114.8" fill="#8b98ab"/><line x1="72.6" y1="124.9" x2="50.5" y2="104.7" stroke="#f2b84b" stroke-width="6" stroke-linecap="round"/><line x1="72.6" y1="123.3" x2="50.5" y2="103.1" stroke="#ffe9a8" stroke-width="1.6" stroke-linecap="round"/><line x1="156.0" y1="134.0" x2="138.4" y2="114.8" stroke="#6b4526" stroke-width="6" stroke-linecap="round"/><circle cx="156.0" cy="134.0" r="5.5" fill="#f2b84b"/><polygon points="134.4,118.5 53.4,30.0 48.0,16.0 57.5,26.3 138.4,114.8" fill="#f4f7fb"/><polygon points="142.5,111.1 61.5,22.6 48.0,16.0 57.5,26.3 138.4,114.8" fill="#8b98ab"/><line x1="149.5" y1="104.7" x2="127.4" y2="124.9" stroke="#f2b84b" stroke-width="6" stroke-linecap="round"/><line x1="149.5" y1="103.1" x2="127.4" y2="123.3" stroke="#ffe9a8" stroke-width="1.6" stroke-linecap="round"/>
+<path d="M100 40 L146 52 V93 Q146 127 100 147 Q54 127 54 93 V52 Z" fill="#ffd27a"/><path d="M100 40 L146 52 V93 Q146 127 100 147 Z" fill="#b57a1c"/>
+<path d="M100 47 L60 57 V93 Q60 121 100 139 Z" fill="#ff6b6b"/><path d="M100 47 L140 57 V93 Q140 121 100 139 Z" fill="#a8233a"/>
+<polygon points="76,88 100,72 100,84 76,100" fill="#fff3d6"/><polygon points="100,72 124,88 124,100 100,84" fill="#d9b98a"/>
+<polygon points="76,106 100,90 100,102 76,118" fill="#fff3d6"/><polygon points="100,90 124,106 124,118 100,102" fill="#d9b98a"/>
+</svg>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 6px">
+<span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 6px; background: #1a2130; border: 1px solid #333e55; color: #aab4c5; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase">Coming Soon</span>
+<h3 style="margin: 0; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 20px; line-height: 1.25; font-weight: 700; color: #ffffff">Stick Kingdom</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #aab4c5">Lead a stick-figure army. No blood, lots of bonks.</p>
+</div>
+</article>
+
+</div>
+</div>
+</div>
+
+<section id="pick" hidden style="max-width: 1240px; margin: 0 auto; box-sizing: border-box; padding: 64px 24px; display: flex; flex-direction: column; align-items: center; gap: 40px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<span style="font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: #f2b84b">Select player</span>
+<h1 style="margin: 0; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 48px; line-height: 1.15; font-weight: 700; letter-spacing: 0.01em; color: #ffffff">Who is playing?</h1>
+<p style="margin: 0; font-size: 18px; color: #aab4c5">Choose a player to open the arcade.</p>
+</div>
+<div id="cards" style="width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 24px">
+
+</div>
+</section>
+
 </main>
+</div>
+<template id="tpl-seat">
+<button class="ga-seat" type="button" data-pick="{{ item.id }}" aria-pressed="{{ item.current }}" style="display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 72px; padding: 10px 8px 8px; border: 0; border-radius: 10px; background-color: {{ item.bg }}; color: {{ item.nameColor }}">
+<span style="display: block; width: 48px; height: 48px; border-radius: 9999px; overflow: hidden; background: {{ item.tint }}; box-shadow: {{ item.ring }}"><img src="{{ item.img }}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></span>
+<span style="font-size: 14px; font-weight: {{ item.weight }}">{{ item.name }}</span>
+</button>
+</template>
+<template id="tpl-card">
+<button class="ga-card" type="button" data-pick="{{ item.id }}" style="box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 32px 24px 28px; background: linear-gradient(180deg, #1b2436 0%, #0f141e 100%); border: 2px solid {{ item.border }}; border-radius: 16px; color: #ffffff; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #04060a, 0 24px 32px -14px rgba(0,0,0,.85)">
+<span style="display: block; width: 168px; height: 168px; border-radius: 9999px; overflow: hidden; background: {{ item.tint }}; box-shadow: 0 0 0 4px #0f141e, 0 0 0 7px {{ item.glow }}, 0 14px 24px rgba(0,0,0,.6)"><img src="{{ item.img }}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></span>
+<span style="font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 28px; line-height: 1.2; font-weight: 700; letter-spacing: 0.02em">{{ item.name }}</span>
+<span style="display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border-radius: 6px; background: {{ item.tint }}; color: {{ item.ink }}; font-family: 'Chakra Petch', 'Trebuchet MS', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase">{{ item.status }}</span>
+</button>
+</template>
 <div id="stage" hidden></div>
 <div id="loading" hidden><p>Loading…</p></div>
 <script src="js/players.js"></script>

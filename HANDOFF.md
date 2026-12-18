@@ -22,6 +22,7 @@ The owner has approved making the repo public with the kids' real first names an
 
 ## What exists
 
+- **Arcade home page design:** `index.html` follows the "Sibling Arcade" design canvas (Claude Design artifact `96afe8da-7d6a-42e8-a750-b6bedd4abac3`, boards "Arcade home" and "Who is playing"). Its layout and colours are inline in the markup, as on the canvas; `css/arcade.css` holds fonts and hover states; `js/arcade.js` fills in the players from `js/players.js`. Game tiles are static markup: to make a new game playable, add `data-game="<id>"` and a Play button to its tile and list its files in `GAMES` in `js/arcade.js`.
 - **Arcade shell** (`index.html`, `css/arcade.css`, `js/arcade.js`, `js/players.js`): player picker, then a game menu. Each game's files load only when it is opened. A game registers itself as `window.ArcadeGames[id] = { start(rootElement, ctx), stop() }`, where `ctx` gives `player`, `store` (safe localStorage wrapper) and `exit()`.
 - **Offline support** (`sw.js`, `manifest.webmanifest`, `icons/`): the service worker caches a fixed list of files. When any file is added or changed, update the `FILES` list and bump `VERSION` in `sw.js`, or installed tablets will not get the change.
 - **Little Empires: Age of Heroes** (`games/little-empires/`), first playable version:
