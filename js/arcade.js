@@ -11,7 +11,8 @@
     'snow-sliders': { css: KIT_CSS, js: KIT.concat('games/snow-sliders/game.js') },
     'flap-flap': { css: KIT_CSS, js: KIT.concat('games/flap-flap/game.js') },
     'slingshot-castle': { css: KIT_CSS, js: KIT.concat('games/slingshot-castle/matter.min.js', 'games/slingshot-castle/game.js') },
-    'beat-jumper': { css: KIT_CSS, js: KIT.concat('games/beat-jumper/game.js') }
+    'beat-jumper': { css: KIT_CSS, js: KIT.concat('games/beat-jumper/game.js') },
+    'stick-kingdom': { css: KIT_CSS, js: KIT.concat('games/stick-kingdom/game.js') }
   };
   // Tiles in index.html are matched to games by their title.
   const TITLES = { 'Snow Sliders': 'snow-sliders', 'Flap Flap!': 'flap-flap', 'Slingshot Castle': 'slingshot-castle', 'Beat Jumper': 'beat-jumper', 'Stick Kingdom': 'stick-kingdom' };

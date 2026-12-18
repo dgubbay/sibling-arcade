@@ -49,19 +49,21 @@ Plains of Thessaly map; three nations (Greeks, Romans, Macedonians) with Village
 - Simplifications: deer stand still; farms reseed for free; a player's own units walk through their own walls (no gates); the peace timer only holds back the computer.
 - Gather rates are 30% above the spec's starting values (`tuning.gatherScale` in `data.js`).
 
-## Games still to build
+## The five small games
 
-The menu has "coming soon" tiles for five more games. The owner asked for games like Flappy Bird, Angry Birds, Geometry Dash, Stick War and a sled runner. These must be original games in the same genre, not copies of the existing ones (no copied names, characters, art, music or levels). Working titles in the menu:
+All five have a starting version, built on `games/kit/kit.js` (ArcadeKit: canvas, frame loop, touch and keyboard input, sounds, the player's face, score bar, start and game-over cards, best score per player). Each game is one file, `games/<id>/game.js`, and registers `window.ArcadeGames[<id>]`. They are original games in their genres, not copies of existing ones; keep it that way.
 
-| Tile | Genre | Notes |
+| Game | File | How it plays |
 | --- | --- | --- |
-| Snow Sliders | Endless sled runner | The owner wants this one next |
-| Flap Flap! | Tap-to-fly through gaps | |
-| Slingshot Castle | Slingshot physics, knock towers down | |
-| Beat Jumper | Rhythm auto-runner, jump over spikes | |
-| Stick Kingdom | Stick-figure army battles | Kid-friendly, no blood |
+| Snow Sliders | `games/snow-sliders/game.js` | Three lanes; tap sides to steer, swipe up to hop logs; speeds up |
+| Flap Flap! | `games/flap-flap/game.js` | Tap to flap between crystal spires; gaps narrow slowly |
+| Slingshot Castle | `games/slingshot-castle/game.js` | Drag the sling; bring the flag block under the gold line in four shots; castles grow each level. Uses the bundled `matter.min.js` |
+| Beat Jumper | `games/beat-jumper/game.js` | Auto-runner; obstacles sit on drum beats; hold to keep jumping |
+| Stick Kingdom | `games/stick-kingdom/game.js` | Buy Bonkers, Slingers, Shields and Miners; knock down the red castle; tougher each kingdom |
 
-The player's avatar should appear as the playable character in each game where that makes sense.
+To add a game: write `games/<id>/game.js`, list it in `GAMES` in `js/arcade.js` (the tile in `index.html` is matched by its title through `TITLES`), and add its files to `sw.js`.
+
+Ideas not built yet: more obstacle types and scenery in each, difficulty choices for the youngest player, music in the games other than Beat Jumper, and picking any of the four kids as extra characters inside a game.
 
 ## Things the owner still needs to confirm
 

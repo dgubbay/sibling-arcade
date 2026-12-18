@@ -4,14 +4,14 @@ A family arcade of mini games for tablets. It runs in the browser, installs to t
 
 ## Games
 
-| Game | Status |
-| --- | --- |
-| Little Empires: Age of Heroes | First playable version |
-| Snow Sliders (sled runner) | Up next |
-| Flap Flap! (tap-to-fly) | Planned |
-| Slingshot Castle | Planned |
-| Beat Jumper | Planned |
-| Stick Kingdom | Planned |
+| Game | What it is | Status |
+| --- | --- | --- |
+| Little Empires: Age of Heroes | Build a city, train an army, capture the rival seat | Playable |
+| Snow Sliders | Three-lane sled run: dodge snowmen, hop logs | Starting version |
+| Flap Flap! | Tap to fly a paper bird between crystal spires | Starting version |
+| Slingshot Castle | Sling a ball to knock the castle's flag down | Starting version |
+| Beat Jumper | Jump spikes and blocks in time with a drum beat | Starting version |
+| Stick Kingdom | Send stick soldiers to knock down the rival castle | Starting version |
 
 ## Install on a tablet
 
@@ -42,5 +42,7 @@ python3 -m http.server 8000
 - `index.html`, `css/`, `js/`: the arcade menu and player picker
 - `games/little-empires/`: the strategy game (`data`, `map`, `sim`, `ai`, `render`, `audio`, `game`)
 - `games/little-empires/js/art-*.js` and `games/little-empires/art/`: the soldiers, buildings, scenery and screen pictures, taken from the "Little Empires: Age of Heroes" design canvas (bronze and obsidian art direction)
+- `games/kit/`: start screen, scoring, sounds and input shared by the five small games
+- `games/<name>/game.js`: one file per small game (Slingshot Castle also bundles Matter.js, MIT licence)
 - `sw.js`, `manifest.webmanifest`, `icons/`: install and offline support
 - `fonts/`: Chakra Petch and Inter (arcade), Cinzel, Barlow and Barlow Condensed (Little Empires), all SIL Open Font License

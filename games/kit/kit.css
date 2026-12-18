@@ -37,3 +37,5 @@
 .ak-btn.small { min-height: 48px; padding: 0 16px; font-size: 15px !important; }
 .ak-btn[disabled] { filter: saturate(.3) brightness(.6); }
 .ak-row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; padding-bottom: 4px; }
+.ak-bar .ak-btn b { font-size: 15px; padding: 1px 7px; border-radius: 5px; background: rgba(0, 0, 0, .22); }
+.ak-bar .ak-pill b { color: #ffd23f; }
