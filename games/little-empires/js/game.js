@@ -5,6 +5,7 @@
   const LE = window.LE, D = LE.data, S = LE.sim, R = LE.render, A = LE.audio;
   const STEP = 1 / 30, SPEEDS = [0.6, 1, 1.7], SPEED_NAMES = ['Slow', 'Normal', 'Fast'], ZOOMS = [0.5, 0.8, 1.2];
   let root, arcade, g = null, view = null, ui = null, raf = 0, paused = false, acc = 0, lastT = 0, cv, c2d, mini, miniCtx;
+  let panelAbout = '', panelTouch = false;
   let learned = [], lesson = null, lessonAt = 0, lessonTick = 0;
   let settings, cards, setup, screen = '', panelSig = '', secTimer = 0, saveTimer = 0, miniTimer = 0, stepIdx = -1, warn = null, lastAttackAlert = -99;
   const pts = new Map(); let gesture = null, lastTap = { t: 0, type: '' };
@@ -254,7 +255,14 @@
     lesson = null; lessonAt = g.state.time - LESSON_GAP + 6;
     paused = false; acc = 0; lastT = performance.now(); panelSig = ''; stepIdx = -1; warn = null; secTimer = 0; saveTimer = D.tuning.autosaveEvery; miniTimer = 0;
     resize(); bindInput();
-    const hud = $('.le-play'); hud.addEventListener('pointerdown', onHud);
+    const hud = $('.le-play'); hud.addEventListener('click', onHud);
+    const pnl = $('.le-panel');
+    pnl.addEventListener('pointerdown', () => { panelTouch = true; });
+    const lift = () => { if (panelTouch) { panelTouch = false; panelSig = ''; } };   // redraw anything that changed while the finger was down
+    let still = 0;   // a flick keeps scrolling after the finger lifts: wait until it settles
+    pnl.addEventListener('scroll', () => { panelTouch = true; clearTimeout(still); still = setTimeout(lift, 350); }, { passive: true });
+    pnl.addEventListener('pointerup', () => { clearTimeout(still); still = setTimeout(lift, 350); });
+    pnl.addEventListener('pointercancel', () => { clearTimeout(still); still = setTimeout(lift, 350); });
     showSpeed();
     if (fresh) say(D.maps.thessaly.tip + ' ' + advisorText(0), true); else updateAdvisor(true);
     cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -510,7 +518,10 @@
     const p = me(), sel = selEnts();
     const sig = [ui.mode, ui.place ? 'pl' : '', ui.give, sel.map(e => e.id + (e.k === 'b' ? (e.done ? 'd' : Math.round(e.prog * 20)) + e.q.map(q => q.u || q.tech || 'era').join('.') + Math.round(e.hp / 20) + e.o : Math.round(e.hp / 4))).join(','), p.era, Object.keys(p.tech).join(''),
       D.resources.map(r => Math.floor(p.res[r] / 10)).join('.'), sel.length && sel[0].k === 'r' ? Math.ceil(sel[0].amt / 5) : ''].join('|');
-    if (sig !== panelSig) { panelSig = sig; const h = panelHTML(); el.hidden = !h; el.innerHTML = h; ui.rally = null; if (sel.length === 1 && sel[0].k === 'b' && sel[0].o === p.id && sel[0].rx != null) ui.rally = { x: sel[0].rx, y: sel[0].ry }; }
+    // what the panel is about: while that stays the same, keep the player's scroll place, and never redraw under a finger
+    const about = [ui.mode, ui.place ? 'pl' : '', sel.map(e => e.id).join(',')].join('|');
+    if (sig !== panelSig && about === panelAbout && panelTouch) return;
+    if (sig !== panelSig) { const keep = about === panelAbout ? el.scrollTop : 0; panelSig = sig; panelAbout = about; const h = panelHTML(); el.hidden = !h; el.innerHTML = h; el.scrollTop = keep; ui.rally = null; if (sel.length === 1 && sel[0].k === 'b' && sel[0].o === p.id && sel[0].rx != null) ui.rally = { x: sel[0].rx, y: sel[0].ry }; }
     const bar = el.querySelector('.queue .bar b'); if (bar && sel[0] && sel[0].q && sel[0].q[0]) bar.style.width = Math.round(sel[0].q[0].t / sel[0].q[0].tt * 100) + '%';
   }
   function updateTop() {
@@ -535,7 +546,7 @@
   /* ---------- buttons ---------- */
   function onHud(ev) {
     const b = ev.target.closest('[data-act]'); if (!b || ev.target === cv) return;
-    A.unlock(); ev.preventDefault(); act(b.dataset.act, b);
+    A.unlock(); act(b.dataset.act, b);
   }
   function onClick(ev) { if (screen === 'play') return; const b = ev.target.closest('[data-act]'); if (b) { A.unlock(); A.play('tap'); act(b.dataset.act, b); } }
   function act(a, b) {
