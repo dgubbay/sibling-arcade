@@ -283,7 +283,7 @@
     const z = view.z; let best = null, bd = 30;
     for (const u of g.rt.units) {
       if (u.dead || !seen(u)) continue;
-      const p = R.toScreen(view, u.x, u.y), d = Math.hypot(sx - p[0], sy - (p[1] - 16 * z)) - (u.o === g.state.human ? 4 : 0);
+      const p = R.unitScreen(g, view, u), d = Math.hypot(sx - p[0], sy - (p[1] - 16 * z)) - (u.o === g.state.human ? 4 : 0);
       if (d < bd) { bd = d; best = u; }
     }
     return best;

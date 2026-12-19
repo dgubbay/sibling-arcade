@@ -153,6 +153,18 @@
     if (type === 'scout') return ART.units[team && team.nation === 'mac' ? 'grk_cavalry' : 'mac_cavalry']; // a light rider stands in for the scout
     return ART.units[type];
   }
+  /* The worker drawing in three layers, so the tool arm can swing on its own while the worker works:
+     body (everything but the front arm), the front arm with its pickaxe, and the same arm with an empty hand. */
+  const WORKER = (function () {
+    const e = ART.units.worker, svg = e.svg, k = svg.indexOf('</defs>') + 7, defs = svg.slice(0, k), body = svg.slice(k);
+    const a0 = body.indexOf('<path d="M88 186'), t0 = body.indexOf('<path d="M39.7 112.2'), t1 = body.indexOf('<path d="M118 222'), a1 = body.lastIndexOf('</g>');
+    if (a0 < 0 || t0 < 0 || t1 < 0 || a1 < t1) return null;   // the artwork changed: fall back to the whole figure
+    const g = '<g transform="rotate(-3 150 296)">', part = s => Object.assign({}, e, { svg: defs + s });
+    return { body: part(body.slice(0, a0) + body.slice(a1)), tool: part(g + body.slice(a0, a1) + '</g>'), hand: part(g + body.slice(a0, t0) + body.slice(t1, a1) + '</g>'),
+      pivot: [90, 190] };   // the shoulder, in the drawing's own units
+  })();
+  function workerPart(part) { return artSprite('w|' + part, WORKER[part], 0.88, null); }
+
   R.unitSprite = function (type, owner) {
     const team = teamOf(owner), e = unitArt(type, team);
     return artSprite('u|' + type + '|' + (team ? team.key + team.nation : ''), e, type === 'scout' ? 0.8 : 0.88, team);
@@ -235,6 +247,55 @@
   };
   const HP_COL = hp => hp > 0.5 ? '#7FB24A' : hp > 0.25 ? '#E3B866' : '#D2493C';
 
+  /* A worker at work stands right beside what it is working on, faces it, and moves its arm:
+     a pickaxe swing that strikes trees, rocks and buildings, or an empty hand reaching in to pick
+     berries, gather from the herd and tend the farm. Little chips fly where the tool lands. */
+  const CHIPS = { tree: '#C99A5B', gold: '#F6D675', iron: '#8E949F', stone: '#E6E6E0', berry: '#C2255C', deer: '#B9824F', farm: '#E3C56A', build: '#D9C9A3' };
+  function atWork(e, job, p, z, v) {
+    const isNode = job.k === 'r', d = S.defOf(job), kind = isNode ? job.t : job.t === 'farm' ? 'farm' : 'build';
+    const strike = kind === 'tree' || kind === 'gold' || kind === 'iron' || kind === 'stone' || kind === 'build';
+    const tp = R.toScreen(v, job.x + d.w / 2, job.y + d.h / 2);
+    let side = tp[0] >= p[0] ? 1 : -1, x = p[0], y = p[1];
+    if (isNode) { // step up to it: beside it on the screen, a touch in front
+      const reach = (d.w > 1 ? 24 : kind === 'tree' ? 11 : 13) * z;
+      const slot = e.id % 4;   // several workers at one spot stand a little apart
+      x = tp[0] - side * (reach + (slot & 1) * 5 * z); y = tp[1] + ((d.w > 1 ? 6 : 3) + (slot - 1.5) * 4) * z;
+    } else if (kind === 'farm') side = (e.id % 2) ? 1 : -1;
+    return { x, y, side, kind, strike, node: isNode ? job : null };
+  }
+  function drawWorkerAtWork(ctx, e, w, z, now) {
+    const x = w.x, y = w.y, side = w.side, kind = w.kind, strike = w.strike;
+    const rate = strike ? 1.5 : 1.9, ph = (now * rate + e.id * 0.37) % 1;
+    // arm angle, turning about the shoulder in the drawing's own frame (its front arm is on its left):
+    // the pickaxe winds up over the head (+) and comes down hard in front (-); an empty hand swings out and down (+)
+    let ang;
+    if (strike) ang = ph < 0.55 ? 0.5 * Math.sin(ph / 0.55 * Math.PI / 2) : ph < 0.68 ? 0.5 - (ph - 0.55) / 0.13 * 1.95 : -1.45 + (ph - 0.68) / 0.32 * 1.45;   // wind up slowly, strike fast, lift back
+    else ang = (kind === 'farm' ? 1.3 : 0.85) + 0.4 * (0.5 + 0.5 * Math.sin(ph * Math.PI * 2));                    // reach in and pull back
+    const lean = strike ? (ph > 0.55 && ph < 0.8 ? 0.08 : 0) : 0.05, bob = Math.abs(Math.sin(now * 7 + e.id)) * 1.2 * z;
+    const body = workerPart('body'), arm = workerPart(strike ? 'tool' : 'hand'), sc = ART.units.worker.s * 0.88 * z;
+    const px = (WORKER.pivot[0] - ART.units.worker.a[0]) * sc, py = (WORKER.pivot[1] - ART.units.worker.a[1]) * sc;
+    ctx.save(); ctx.translate(x, y - bob); if (side > 0) ctx.scale(-1, 1);   // the drawing's front arm is on its left, so mirror it to face right
+    ctx.rotate(-lean);
+    blit(ctx, body, 0, 0, z, false);
+    ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.translate(-px, -py); blit(ctx, arm, 0, 0, z, false); ctx.restore();
+    ctx.restore();
+    // where the tool or hand meets the work
+    const hit = strike ? ph > 0.66 && ph < 0.86 : Math.sin(ph * Math.PI * 2) > 0.6;
+    if (hit) {
+      const k = strike ? (ph - 0.66) / 0.2 : 0.5, cx = x + side * (strike ? 15 : 10) * z, cy = y - (strike ? 22 : kind === 'farm' ? 12 : 20) * z;
+      ctx.fillStyle = CHIPS[kind] || '#fff'; ctx.globalAlpha = strike ? 1 - k : 0.9;
+      for (let i = 0; i < (strike ? 4 : 2); i++) { const a = -Math.PI / 2 + (i - 1.5) * 0.6, r = (3 + k * 12) * z; ctx.beginPath(); ctx.arc(cx + side * Math.abs(Math.cos(a)) * r * 0.6, cy + Math.sin(a) * r * 0.6 + k * k * 8 * z, Math.max(1, 1.8 * z), 0, 7); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+    if (e.carry > 0) { const col = { food: '#E9B63A', wood: '#8A5A2E', gold: '#F6D675', iron: '#56658A', stone: '#C9CED8' }[e.ct]; ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x - 8 * z * side, y - 20 * z, 3.6 * z, 0, 7); ctx.fill(); ctx.stroke(); }
+  }
+  R.workSpot = function (g, v, u, z) { const p = R.toScreen(v, u.x, u.y), t = g.state.ents[u.tg]; return t ? atWork(u, t, p, z, v) : null; };
+  // where a unit is drawn on screen: a worker at work stands beside its job, everyone else where they are
+  R.unitScreen = function (g, v, u) {
+    if (WORKER && u.t === 'worker' && !u.path && g.state.time - (u.wk || -9) < 0.3 && g.state.ents[u.tg]) { const w = R.workSpot(g, v, u, v.z); return [w.x, w.y]; }
+    return R.toScreen(v, u.x, u.y);
+  };
+
   R.draw = function (ctx, g, v, ui, now) {
     const st = g.state, rt = g.rt, z = v.z, W = rt.W, H = rt.H, me = st.human, myTeam = st.players[me].team;
     if (!terrainCv) buildTerrain(g);
@@ -266,7 +327,13 @@
     for (const u of rt.units) {
       if (u.dead) continue;
       if (st.players[u.o].team !== myTeam && !rt.vis[(u.y | 0) * W + (u.x | 0)]) continue;
-      const p = on(u.x, u.y); if (p) list.push({ d: u.x + u.y, e: u, p });
+      let p = on(u.x, u.y); if (!p) continue;
+      let dep = u.x + u.y, work = null;
+      if (WORKER && u.t === 'worker' && !u.path && st.time - (u.wk || -9) < 0.3 && st.ents[u.tg]) {
+        work = atWork(u, st.ents[u.tg], p, z, v);
+        p = [work.x, work.y]; if (work.node) dep = Math.max(dep, work.node.x + work.node.y + D.nodes[work.node.t].w + 0.02);   // drawn in front of what it works on
+      }
+      list.push({ d: dep, e: u, p, work });
     }
     list.sort((a, b) => a.d - b.d);
 
@@ -313,14 +380,16 @@
         if (e.q && e.q.length && e.o === me) bars.push([p[0], Math.max(top + 6 * z, p[1] - 76 * z) + 7 * z, e.q[0].t / e.q[0].tt, '#5AA4DE', 16 + d.w * 12]);
       } else {
         const d = D.units[e.t], s = R.unitSprite(e.t, e.o);
-        const moving = !!e.path, working = now - (e.wk || -9) < 0.3 && !moving, swing = Math.max(0, 1 - (st.time - (e.sw || -9)) / 0.25);
+        const moving = !!e.path, working = st.time - (e.wk || -9) < 0.3 && !moving, swing = Math.max(0, 1 - (st.time - (e.sw || -9)) / 0.25);
         const bob = moving ? Math.abs(Math.sin(now * 9 + e.id)) * 2.2 * z : working ? Math.abs(Math.sin(now * 7 + e.id)) * 1.6 * z : 0;
-        const x = p[0] + swing * 4 * z * e.face, y = p[1] - bob;
-        if (working || swing > 0) { ctx.save(); ctx.translate(x, y); ctx.rotate((working ? Math.sin(now * 7 + e.id) * 0.1 : swing * 0.18) * e.face); blit(ctx, s, 0, 0, z, e.face < 0); ctx.restore(); }
+        const job = it.work;
+        let x = p[0] + (job ? 0 : swing * 4 * z * e.face), y = p[1] - (job ? 0 : bob);
+        if (job) drawWorkerAtWork(ctx, e, job, z, now);
+        else if (working || swing > 0) { ctx.save(); ctx.translate(x, y); ctx.rotate((working ? Math.sin(now * 7 + e.id) * 0.1 : swing * 0.18) * e.face); blit(ctx, s, 0, 0, z, e.face < 0); ctx.restore(); }
         else blit(ctx, s, x, y, z, e.face < 0);
-        if (e.carry > 0) { const col = { food: '#E9B63A', wood: '#8A5A2E', gold: '#F6D675', iron: '#56658A', stone: '#C9CED8' }[e.ct]; ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x - 8 * z * e.face, y - 20 * z, 3.6 * z, 0, 7); ctx.fill(); ctx.stroke(); }
+        if (e.carry > 0 && !job) { const col = { food: '#E9B63A', wood: '#8A5A2E', gold: '#F6D675', iron: '#56658A', stone: '#C9CED8' }[e.ct]; ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x - 8 * z * e.face, y - 20 * z, 3.6 * z, 0, 7); ctx.fill(); ctx.stroke(); }
         const hp = e.hp / d.hp;
-        if (hp < 0.999 || sel.has(e.id)) bars.push([p[0], y - (d.look.mount ? 54 : 44) * z, hp, HP_COL(hp), 22]);
+        if (hp < 0.999 || sel.has(e.id)) bars.push([x, y - (d.look.mount ? 54 : 44) * z, hp, HP_COL(hp), 22]);
       }
     }
     // effects
