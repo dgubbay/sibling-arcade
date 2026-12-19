@@ -242,6 +242,7 @@
     else if (e.type === 'shot') R.effects.push({ k: 'shot', x: e.x, y: e.y, tx: e.tx, ty: e.ty, t0: now, dur: 0.22, high: e.high });
     else if (e.type === 'faint') R.effects.push({ k: 'faint', x: e.x, y: e.y, ut: e.ut, o: e.o, face: e.face, t0: now, dur: 1.8 });
     else if (e.type === 'crumble') R.effects.push({ k: 'dust', x: e.x, y: e.y, s: e.w, t0: now, dur: 1 });
+    else if (e.type === 'gain') { if (e.o === g.state.human) R.effects.push({ k: 'gain', x: e.x, y: e.y, res: e.res, n: e.n, t0: now, dur: 1.1, dx: (Math.random() - 0.5) * 16 }); }
     else if (e.type === 'depleted') R.effects.push({ k: 'dust', x: e.x + 0.5, y: e.y + 0.5, s: 0.6, t0: now, dur: 0.5 });
     else if (e.type === 'built') { const b = S.get(g, e.id); if (b) { const c = S.centre(b); R.effects.push({ k: 'spark', x: c.x, y: c.y, t0: now, dur: 0.9 }); } }
   };
@@ -250,6 +251,9 @@
   /* A worker at work stands right beside what it is working on, faces it, and moves its arm:
      a pickaxe swing that strikes trees, rocks and buildings, or an empty hand reaching in to pick
      berries, gather from the herd and tend the farm. Little chips fly where the tool lands. */
+  const RES_COL = { food: '#E9B63A', wood: '#B07A3E', gold: '#F6D675', iron: '#8E9AB8', stone: '#E6E6E0' };
+  // the arm's place in its cycle: 0..1, the same for the drawing and for the shake it puts into the work
+  function workPhase(e, strike, now) { return (now * (strike ? 1.5 : 1.9) + e.id * 0.37) % 1; }
   const CHIPS = { tree: '#C99A5B', gold: '#F6D675', iron: '#8E949F', stone: '#E6E6E0', berry: '#C2255C', deer: '#B9824F', farm: '#E3C56A', build: '#D9C9A3' };
   function atWork(e, job, p, z, v) {
     const isNode = job.k === 'r', d = S.defOf(job), kind = isNode ? job.t : job.t === 'farm' ? 'farm' : 'build';
@@ -257,24 +261,26 @@
     const tp = R.toScreen(v, job.x + d.w / 2, job.y + d.h / 2);
     let side = tp[0] >= p[0] ? 1 : -1, x = p[0], y = p[1];
     if (isNode) { // step up to it: beside it on the screen, a touch in front
-      const reach = (d.w > 1 ? 24 : kind === 'tree' ? 11 : 13) * z;
-      const slot = e.id % 4;   // several workers at one spot stand a little apart
-      x = tp[0] - side * (reach + (slot & 1) * 5 * z); y = tp[1] + ((d.w > 1 ? 6 : 3) + (slot - 1.5) * 4) * z;
+      const reach = (d.w > 1 ? 26 : kind === 'tree' ? 17 : 16) * z;
+      const slot = e.id % 4;   // a second worker works from the other side, a third and fourth a little behind
+      if (slot & 1) side = -side;
+      x = tp[0] - side * (reach + (slot >> 1) * 6 * z); y = tp[1] + ((d.w > 1 ? 6 : 3) - (slot >> 1) * 5) * z;
     } else if (kind === 'farm') side = (e.id % 2) ? 1 : -1;
-    return { x, y, side, kind, strike, node: isNode ? job : null };
+    return { x, y, side, kind, strike, node: isNode ? job : null, job };
   }
   function drawWorkerAtWork(ctx, e, w, z, now) {
     const x = w.x, y = w.y, side = w.side, kind = w.kind, strike = w.strike;
-    const rate = strike ? 1.5 : 1.9, ph = (now * rate + e.id * 0.37) % 1;
+    const ph = workPhase(e, strike, now);
     // arm angle, turning about the shoulder in the drawing's own frame (its front arm is on its left):
     // the pickaxe winds up over the head (+) and comes down hard in front (-); an empty hand swings out and down (+)
     let ang;
     if (strike) ang = ph < 0.55 ? 0.5 * Math.sin(ph / 0.55 * Math.PI / 2) : ph < 0.68 ? 0.5 - (ph - 0.55) / 0.13 * 1.95 : -1.45 + (ph - 0.68) / 0.32 * 1.45;   // wind up slowly, strike fast, lift back
     else ang = (kind === 'farm' ? 1.3 : 0.85) + 0.4 * (0.5 + 0.5 * Math.sin(ph * Math.PI * 2));                    // reach in and pull back
-    const lean = strike ? (ph > 0.55 && ph < 0.8 ? 0.08 : 0) : 0.05, bob = Math.abs(Math.sin(now * 7 + e.id)) * 1.2 * z;
+    const lunge = strike ? (ph < 0.55 ? -0.06 * Math.sin(ph / 0.55 * Math.PI / 2) : ph < 0.72 ? 0.16 : 0.16 * (1 - (ph - 0.72) / 0.28)) : 0.08 + 0.06 * Math.sin(ph * Math.PI * 2);
+    const lean = lunge, bob = strike ? 0 : Math.max(0, Math.sin(ph * Math.PI * 2)) * 2 * z;
     const body = workerPart('body'), arm = workerPart(strike ? 'tool' : 'hand'), sc = ART.units.worker.s * 0.88 * z;
     const px = (WORKER.pivot[0] - ART.units.worker.a[0]) * sc, py = (WORKER.pivot[1] - ART.units.worker.a[1]) * sc;
-    ctx.save(); ctx.translate(x, y - bob); if (side > 0) ctx.scale(-1, 1);   // the drawing's front arm is on its left, so mirror it to face right
+    ctx.save(); ctx.translate(x + side * lunge * 14 * z, y + bob); if (side > 0) ctx.scale(-1, 1);   // the drawing's front arm is on its left, so mirror it to face right
     ctx.rotate(-lean);
     blit(ctx, body, 0, 0, z, false);
     ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.translate(-px, -py); blit(ctx, arm, 0, 0, z, false); ctx.restore();
@@ -282,12 +288,16 @@
     // where the tool or hand meets the work
     const hit = strike ? ph > 0.66 && ph < 0.86 : Math.sin(ph * Math.PI * 2) > 0.6;
     if (hit) {
-      const k = strike ? (ph - 0.66) / 0.2 : 0.5, cx = x + side * (strike ? 15 : 10) * z, cy = y - (strike ? 22 : kind === 'farm' ? 12 : 20) * z;
+      const k = strike ? (ph - 0.66) / 0.2 : 0.5, cx = x + side * (strike ? 15 : 24) * z, cy = y - (strike ? 22 : kind === 'farm' ? 8 : 12) * z;
       ctx.fillStyle = CHIPS[kind] || '#fff'; ctx.globalAlpha = strike ? 1 - k : 0.9;
-      for (let i = 0; i < (strike ? 4 : 2); i++) { const a = -Math.PI / 2 + (i - 1.5) * 0.6, r = (3 + k * 12) * z; ctx.beginPath(); ctx.arc(cx + side * Math.abs(Math.cos(a)) * r * 0.6, cy + Math.sin(a) * r * 0.6 + k * k * 8 * z, Math.max(1, 1.8 * z), 0, 7); ctx.fill(); }
+      for (let i = 0; i < (strike ? 6 : 3); i++) { const a = -Math.PI / 2 + (i - 2.5) * 0.5, r = (4 + k * 20) * z; ctx.beginPath(); ctx.arc(cx - side * Math.abs(Math.cos(a)) * r * 0.7, cy + Math.sin(a) * r * 0.7 + k * k * 14 * z, Math.max(1.4, 2.4 * z), 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
     }
-    if (e.carry > 0) { const col = { food: '#E9B63A', wood: '#8A5A2E', gold: '#F6D675', iron: '#56658A', stone: '#C9CED8' }[e.ct]; ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x - 8 * z * side, y - 20 * z, 3.6 * z, 0, 7); ctx.fill(); ctx.stroke(); }
+    if (w.mine) { // the basket filling up: when it is full the worker carries it home
+      const bw = Math.max(20, 26 * z), bh = Math.max(5, 6 * z), bx = x - bw / 2, by = y - 58 * z, f = Math.min(1, (e.carry || 0) / w.cap);
+      ctx.fillStyle = 'rgba(10,12,17,.8)'; ctx.beginPath(); ctx.roundRect(bx - 2, by - 2, bw + 4, bh + 4, 4); ctx.fill(); ctx.fillStyle = 'rgba(237,230,214,.22)'; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 2); ctx.fill();
+      ctx.fillStyle = RES_COL[e.ct] || '#fff'; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(0.01, bw * f), bh, 2); ctx.fill();
+    }
   }
   R.workSpot = function (g, v, u, z) { const p = R.toScreen(v, u.x, u.y), t = g.state.ents[u.tg]; return t ? atWork(u, t, p, z, v) : null; };
   // where a unit is drawn on screen: a worker at work stands beside its job, everyone else where they are
@@ -324,13 +334,16 @@
       if (st.players[b.o].team !== myTeam && !rt.explored[(b.y + (d.h >> 1)) * W + b.x + (d.w >> 1)]) continue;
       const p = on(b.x + d.w / 2, b.y + d.h / 2); if (p) list.push({ d: b.t === 'farm' ? -1e6 + b.x + b.y : b.x + b.y + (d.w + d.h) / 2 + 0.01, e: b, p });
     }
+    const shake = {};   // resources being struck or picked at this moment, and how hard
     for (const u of rt.units) {
       if (u.dead) continue;
       if (st.players[u.o].team !== myTeam && !rt.vis[(u.y | 0) * W + (u.x | 0)]) continue;
       let p = on(u.x, u.y); if (!p) continue;
       let dep = u.x + u.y, work = null;
       if (WORKER && u.t === 'worker' && !u.path && st.time - (u.wk || -9) < 0.3 && st.ents[u.tg]) {
-        work = atWork(u, st.ents[u.tg], p, z, v);
+        work = atWork(u, st.ents[u.tg], p, z, v); work.mine = u.o === me; work.cap = st.players[u.o].tech.baskets ? 15 : 10;
+        const ph = workPhase(u, work.strike, now), hit = work.strike ? (ph > 0.66 && ph < 0.82 ? 1 - (ph - 0.66) / 0.16 : 0) : Math.max(0, Math.sin(ph * Math.PI * 2) - 0.6) * 1.6;
+        if (hit) shake[work.job.id] = Math.max(shake[work.job.id] || 0, hit);
         p = [work.x, work.y]; if (work.node) dep = Math.max(dep, work.node.x + work.node.y + D.nodes[work.node.t].w + 0.02);   // drawn in front of what it works on
       }
       list.push({ d: dep, e: u, p, work });
@@ -363,8 +376,14 @@
     for (const it of list) {
       const e = it.e, p = it.p;
       if (e.k === 'r') {
-        if (e.t === 'gold' || e.t === 'iron' || e.t === 'stone') blit(ctx, R.nodeSprite(e.t, 0), p[0], p[1], z);
-        else blit(ctx, R.nodeSprite(e.t, e.id), p[0], p[1], z * (0.92 + (e.id % 5) * 0.04), e.t !== 'deer' ? false : e.id % 2 === 0);
+        const nd = D.nodes[e.t], left = Math.max(0, Math.min(1, e.amt / nd.amt)), rock = e.t === 'gold' || e.t === 'iron' || e.t === 'stone';
+        const grow = (rock ? 0.45 : 0.5) + (rock ? 0.55 : 0.5) * left, hk = shake[e.id] || 0, jx = hk ? Math.sin(now * 70 + e.id) * 2.2 * z * hk : 0;
+        const sy = 1 - hk * 0.05;   // a little squash as the blow lands
+        ctx.save(); ctx.translate(p[0] + jx, p[1]); ctx.scale(1, sy);
+        if (rock) blit(ctx, R.nodeSprite(e.t, 0), 0, 0, z * grow);
+        else blit(ctx, R.nodeSprite(e.t, e.id), 0, 0, z * grow * (0.92 + (e.id % 5) * 0.04), e.t !== 'deer' ? false : e.id % 2 === 0);
+        ctx.restore();
+        if (left < 0.999) bars.push([p[0], p[1] + (rock ? 14 : 7) * z, left, RES_COL[nd.res], rock ? 34 : 20]);
       } else if (e.k === 'b') {
         const d = D.buildings[e.t], s = R.bldgSprite(e.t, e.o), top = p[1] - s.oy * z;
         if (e.done) blit(ctx, s, p[0], p[1], z);
@@ -396,6 +415,15 @@
     R.effects = R.effects.filter(f => now - f.t0 < f.dur);
     for (const f of R.effects) {
       const t = (now - f.t0) / f.dur, p = R.toScreen(v, f.x, f.y);
+      if (f.k === 'gain') {
+        const y = p[1] - (34 + t * 34) * z, x = p[0] + f.dx * z, r = Math.max(5, 7 * z);
+        ctx.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3;
+        ctx.fillStyle = RES_COL[f.res] || '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, 2 * z);
+        ctx.beginPath(); ctx.arc(x - r * 1.1, y, r, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.font = '700 ' + Math.round(Math.max(13, 17 * z)) + 'px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3.5; ctx.strokeText('+' + f.n, x + r * 0.2, y + 1); ctx.fillStyle = '#FFF3D0'; ctx.fillText('+' + f.n, x + r * 0.2, y + 1);
+        ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic'; continue;
+      }
       if (f.k === 'num') {
         ctx.globalAlpha = 1 - t; ell(ctx, p[0], p[1] - 12 * z, (5 + t * 7) * z, (3 + t * 4) * z, '#D8C9A3'); ctx.globalAlpha = 1 - t * t;
         ctx.font = '700 ' + Math.round(14 * z) + 'px "Barlow Condensed",ui-rounded,system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,12,17,.7)';

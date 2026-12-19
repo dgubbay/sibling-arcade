@@ -1,6 +1,6 @@
 /* Offline support. Every file the arcade needs is saved on the tablet the first time it is opened.
    Change VERSION whenever any file changes, so tablets fetch the new copy next time they are online. */
-const VERSION = 'arcade-v11';
+const VERSION = 'arcade-v12';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/arcade.css', 'js/players.js', 'js/arcade.js',
   'fonts/chakra-petch-500.woff2', 'fonts/chakra-petch-600.woff2', 'fonts/chakra-petch-700.woff2', 'fonts/inter.woff2', 'fonts/cinzel.woff2', 'fonts/barlow-500.woff2', 'fonts/barlow-600.woff2', 'fonts/barlow-700.woff2',

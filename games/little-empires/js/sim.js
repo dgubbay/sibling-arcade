@@ -543,7 +543,9 @@
       const c = centre(n); u.face = c.x - c.y >= u.x - u.y ? 1 : -1;
       const def = D.nodes[n.t];
       u.acc += gatherRate(g, u, def.res, def.rate) * dt;
+      const had = u.carry;
       while (u.acc >= 1 && n.amt > 0) { u.acc -= 1; u.carry++; n.amt--; }
+      if (u.carry > had) ev(g, { type: 'gain', o: u.o, res: def.res, n: u.carry - had, x: n.x + def.w / 2, y: n.y + def.h / 2 });
       if (n.amt <= 0) { ev(g, { type: 'depleted', x: n.x, y: n.y, t: n.t }); removeEnt(g, n); }
       if (u.carry >= carryCap(g, u)) goReturn(g, u);
     } else if (follow(g, u, dt) && dist(u, n) > 0.9) {
@@ -576,7 +578,9 @@
       if (u.path || u.np) follow(g, u, dt * 0.5);
       const p = g.state.players[u.o];
       u.acc += gatherRate(g, u, 'food', D.farmRate) * (p.tech.crops ? 1.2 : 1) * dt;
+      const had = u.carry;
       while (u.acc >= 1) { u.acc -= 1; u.carry++; }
+      if (u.carry > had) ev(g, { type: 'gain', o: u.o, res: 'food', n: u.carry - had, x: f.x + 1, y: f.y + 1 });
       if (u.carry >= carryCap(g, u)) goReturn(g, u);
     } else {
       if (!u.path && !u.np) setGoalEnt(g, u, f);
