@@ -7,7 +7,7 @@
   const KIT = ['games/kit/kit.js'], KIT_CSS = ['games/kit/kit.css'];
   const GAMES = {
     'little-empires': { css: ['games/little-empires/css/game.css'],
-      js: ['data', 'map', 'sim', 'ai', 'art-units', 'art-buildings', 'art-world', 'render', 'audio', 'game'].map(f => 'games/little-empires/js/' + f + '.js') },
+      js: ['data', 'map', 'sim', 'ai', 'art-units', 'art-buildings', 'art-world', 'render', 'audio', 'quiz', 'game'].map(f => 'games/little-empires/js/' + f + '.js') },
     'snow-sliders': { css: KIT_CSS, js: KIT.concat('games/snow-sliders/game.js') },
     'flap-flap': { css: KIT_CSS, js: KIT.concat('games/flap-flap/game.js') },
     'slingshot-castle': { css: KIT_CSS, js: KIT.concat('games/slingshot-castle/matter.min.js', 'games/slingshot-castle/game.js') },

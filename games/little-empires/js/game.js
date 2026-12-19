@@ -5,6 +5,7 @@
   const LE = window.LE, D = LE.data, S = LE.sim, R = LE.render, A = LE.audio;
   const STEP = 1 / 30, SPEEDS = [0.6, 1, 1.7], SPEED_NAMES = ['Slow', 'Normal', 'Fast'], ZOOMS = [0.5, 0.8, 1.2];
   let root, arcade, g = null, view = null, ui = null, raf = 0, paused = false, acc = 0, lastT = 0, cv, c2d, mini, miniCtx;
+  let learned = [], lesson = null, lessonAt = 0, lessonTick = 0;
   let settings, cards, setup, screen = '', panelSig = '', secTimer = 0, saveTimer = 0, miniTimer = 0, stepIdx = -1, warn = null, lastAttackAlert = -99;
   const pts = new Map(); let gesture = null, lastTap = { t: 0, type: '' };
 
@@ -72,7 +73,64 @@
   function unlock(id) {
     if (cards.indexOf(id) >= 0) return;
     cards.push(id); arcade.store.set('le.cards.' + arcade.player.id, JSON.stringify(cards));
-    toast('New History Card! Tap the i button to read it.', 'good'); A.play('card', 800);
+    toast('New History Card! It will open in a moment.', 'good'); A.play('card', 800);
+  }
+
+  /* ---------- History Card lessons ----------
+     Every card a player collects must be read and its question answered before it counts as learned.
+     During a match the game stops for one card at a time, spaced out so play keeps flowing;
+     the game only goes on once the question is answered right. */
+  const LESSON_GAP = 40;   // game seconds between lessons
+  function quizKey(id) { return id === 'b:gov' ? 'gov:' + (g ? me().nation : 'grk') : id; }
+  function cardInfo(id) {
+    const c = cardList().find(x => x.id === id); if (!c) return null;
+    if (id === 'b:gov' && g) { c.text = D.govCards[me().nation]; c.name = govName(me()); }
+    return c;
+  }
+  function nextLesson() { return cards.find(id => learned.indexOf(id) < 0 && LE.quiz && LE.quiz[quizKey(id)] && cardInfo(id)); }
+  function openLesson(id) {
+    const c = cardInfo(id), q = LE.quiz[quizKey(id)];
+    lesson = { id, c, q, step: 'read', tries: 0, wait: Math.max(5, Math.min(12, Math.round(c.text.split(/\s+/).length / 2.5))) };
+    paused = true; A.play('card'); drawLesson();
+    if (settings.speak) A.say(c.name + '. ' + c.text);
+  }
+  function drawLesson() {
+    const L = lesson, c = L.c, pic = c.ban ? banner(c.ban, 72) : '<img src="' + c.img + '" alt="">';
+    const card = '<div class="pcard le-lcard"><span class="k">New History Card · ' + c.kind + '</span><div class="le-lpic">' + pic + '</div><h2>' + esc(c.name) + '</h2><p class="fact">' + esc(c.text) + '</p>' +
+      '<button class="le-btn small paper" data-act="lessonread">' + ICON.say + '<span>Read aloud</span></button></div>';
+    let side;
+    if (L.step === 'read') {
+      side = '<div class="le-card box le-quiz"><span class="lab">Read the card</span><p class="le-qtext">Read it carefully. A question about it comes next, and the game goes on when you get it right.</p>' +
+        '<button class="le-btn big gold" data-act="lessonready"' + (L.wait > 0 ? ' disabled' : '') + '>' + (L.wait > 0 ? 'Ready in ' + L.wait : 'I read it') + '</button></div>';
+    } else if (L.step === 'quiz') {
+      if (!L.order) { L.order = [1, 2, 3]; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = L.order[i]; L.order[i] = L.order[j]; L.order[j] = t; } }
+      side = '<div class="le-card box le-quiz"><span class="lab">Question</span><p class="le-qtext">' + esc(L.q[0]) + '</p><div class="le-ans">' +
+        L.order.map(k => '<button class="le-btn" data-act="lessonans" data-k="' + k + '">' + esc(L.q[k]) + '</button>').join('') + '</div>' +
+        (L.tries ? '<p class="le-qhint">Not quite. Look at the card again, the answer is in it.</p>' : '') + '</div>';
+    } else {
+      side = '<div class="le-card box le-quiz right"><span class="lab">Correct!</span><p class="le-qtext">' + esc(L.q[1]) + '. You learned it.</p>' +
+        '<p class="le-reward">Reward: +50 food</p><button class="le-btn big gold" data-act="lessondone">Keep playing</button></div>';
+    }
+    cover('<div class="le-lesson">' + card + side + '</div>', 'lesson');
+  }
+  function lessonTimer(dt) {   // counts down the "I read it" button, in real seconds
+    if (!lesson || lesson.step !== 'read' || lesson.wait <= 0) return;
+    lessonTick += dt; if (lessonTick < 1) return; lessonTick -= 1;
+    lesson.wait--; const b = root.querySelector('[data-act=lessonready]');
+    if (b) { b.disabled = lesson.wait > 0; b.textContent = lesson.wait > 0 ? 'Ready in ' + lesson.wait : 'I read it'; }
+  }
+  function answer(k) {
+    const L = lesson;
+    if (+k === 1) {
+      L.step = 'done'; learned.push(L.id); arcade.store.set('le.learned.' + arcade.player.id, JSON.stringify(learned));
+      me().res.food += 50; A.play('win'); drawLesson();
+    } else {
+      L.tries++; L.step = 'read'; L.order = null; L.wait = 3; lessonTick = 0; A.play('no'); drawLesson();
+    }
+  }
+  function closeLesson() {
+    lesson = null; $('.le-over').hidden = true; paused = false; lastT = performance.now(); lessonAt = g.state.time;
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* no voice */ }
   }
 
   /* ---------- start and stop (called by the arcade) ---------- */
@@ -80,6 +138,7 @@
     root = el; arcade = ctx;
     settings = Object.assign({ sound: true, speak: false, autoGather: true, warnings: true }, loadJSON('le.settings', {}));
     cards = loadJSON('le.cards.' + ctx.player.id, []);
+    learned = loadJSON('le.learned.' + ctx.player.id, []);
     A.on = settings.sound; A.speak = settings.speak;
     setup = { nation: 'grk', rivals: [{ nation: 'rom', diff: 'recruit' }], startRes: 'normal', speed: 1, peace: 0 };
     root.innerHTML = '<div class="le"></div>' + DEFS;
@@ -151,7 +210,7 @@
       '<div class="le-head"><button class="le-btn" data-act="title">' + ICON.back + '<span>Back</span></button><h2 class="forged">History Book</h2>' +
       '<div class="le-count"><span class="lab">' + n + ' of ' + list.length + ' cards</span><span class="le-prog"><i style="width:' + Math.round(n / list.length * 100) + '%"></i></span></div></div>' +
       '<p class="le-foot">Train units, build buildings and win matches to find the rest.</p><div class="le-cards">' +
-      list.map(c => cards.indexOf(c.id) >= 0 ? '<article class="le-hc">' + (c.ban ? '<span style="align-self:center">' + banner(c.ban, 64) + '</span>' : '<img src="' + c.img + '" alt="">') + '<span class="k">History Card · ' + c.kind + '</span><h4>' + esc(c.name) + '</h4><p>' + esc(c.text) + '</p></article>'
+      list.map(c => cards.indexOf(c.id) >= 0 ? '<article class="le-hc">' + (c.ban ? '<span style="align-self:center">' + banner(c.ban, 64) + '</span>' : '<img src="' + c.img + '" alt="">') + '<span class="k">History Card · ' + c.kind + (learned.indexOf(c.id) >= 0 ? ' · <b class="le-learned">Learned</b>' : ' · <b class="le-due">Question waiting</b>') + '</span><h4>' + esc(c.name) + '</h4><p>' + esc(c.text) + '</p></article>'
         : '<article class="le-hc locked">' + ICON.lock + '<h4>Not found yet</h4></article>').join('') +
       '</div></div>');
   }
@@ -192,6 +251,7 @@
     ui = { sel: [], selSet: new Set(), mode: '', place: null, box: null, boxMode: false, rally: null, ping: null, alerts: [], give: '' };
     const gv = g.rt.bldgs.find(b => b.o === p.id && b.t === 'gov') || { x: p.sx, y: p.sy };
     view = { cx: gv.x + 1.5, cy: gv.y + 1.5, z: ZOOMS[1], w: 100, h: 100, dpr: 1 };
+    lesson = null; lessonAt = g.state.time - LESSON_GAP + 6;
     paused = false; acc = 0; lastT = performance.now(); panelSig = ''; stepIdx = -1; warn = null; secTimer = 0; saveTimer = D.tuning.autosaveEvery; miniTimer = 0;
     resize(); bindInput();
     const hud = $('.le-play'); hud.addEventListener('pointerdown', onHud);
@@ -207,6 +267,7 @@
     cv.width = Math.round(r.width * view.dpr); cv.height = Math.round(r.height * view.dpr);
   }
   function setPaused(v) {
+    if (lesson) return;
     paused = v; if (!g || screen !== 'play') return;
     const o = $('.le-over');
     if (!v) { o.hidden = true; lastT = performance.now(); return; }
@@ -497,6 +558,10 @@
       // in the match
       case 'pause': setPaused(true); A.play('tap'); break;
       case 'resume': setPaused(false); break;
+      case 'lessonread': { const was = A.speak; A.speak = true; A.say(lesson.c.name + '. ' + lesson.c.text); A.speak = was; break; }
+      case 'lessonready': if (lesson && lesson.wait <= 0) { lesson.step = 'quiz'; A.play('tap'); drawLesson(); if (settings.speak) A.say(lesson.q[0]); } break;
+      case 'lessonans': if (lesson && lesson.step === 'quiz') answer(b.dataset.k); break;
+      case 'lessondone': if (lesson) closeLesson(); break;
       case 'toggle': { const k = b.dataset.k; settings[k] = !settings[k]; arcade.store.set('le.settings', JSON.stringify(settings)); A.on = settings.sound; A.speak = settings.speak; g.state.assists.autoGather = settings.autoGather; g.state.assists.warnings = settings.warnings; setPaused(true); break; }
       case 'savequit': saveGame(); showTitle(); break;
       case 'giveup': arcade.store.del('le.save.' + arcade.player.id); showTitle(); break;
@@ -605,7 +670,9 @@
       secTimer -= dt; if (secTimer <= 0) { secTimer = 0.25; updateTop(); updatePanel(); updateAdvisor(false); }
       saveTimer -= dt; if (saveTimer <= 0) { saveTimer = D.tuning.autosaveEvery; saveGame(); }
       if (g.state.over) { updateTop(); showEnd(); }
+      else if (!lesson && g.state.time - lessonAt >= LESSON_GAP) { const id = nextLesson(); if (id) openLesson(id); else lessonAt = g.state.time - LESSON_GAP + 5; }
     }
+    lessonTimer(dt);
     if (ui.place) ui.place.ok = S.canPlace(g, g.state.human, ui.place.type, ui.place.x, ui.place.y);
     // what are the selected workers working on? (shown with a glow and an arrow)
     ui.jobs = new Set();

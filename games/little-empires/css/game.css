@@ -283,3 +283,20 @@
 }
 @media (max-height: 640px) { .le-title .bans, .le-foot { display: none; } .le-title .le-menu .le-btn { min-height: 52px; } .le-panel { max-height: 54vh; } }
 @media (prefers-reduced-motion: reduce) { .le-sb.idle.glow .face, .le-toast { animation: none; } }
+
+/* History Card lessons: the card on the left, the question on the right; nothing else can be tapped */
+.le-over.lesson { background: rgba(11, 13, 18, .92); }
+.le-lesson { width: min(900px, 100%); margin: auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: center; }
+.le-lcard .le-lpic { display: flex; justify-content: center; } .le-lcard .le-lpic img { width: 132px; height: 132px; object-fit: contain; }
+.le-lcard .fact { font-size: 20px; line-height: 1.5; }
+.le-quiz { width: 100%; gap: 14px; }
+.le-quiz .lab { font-family: var(--le-label); font-weight: 700; font-size: 18px; letter-spacing: .16em; text-transform: uppercase; color: #E3B866; }
+.le-qtext { font-size: 21px; line-height: 1.4; font-weight: 600; color: #EDE6D6; margin: 0; }
+.le-ans { display: flex; flex-direction: column; gap: 10px; }
+.le-ans .le-btn { min-height: 56px; justify-content: flex-start; text-align: left; white-space: normal; line-height: 1.2; padding: 8px 16px; letter-spacing: .04em; text-transform: none; font-size: 18px; }
+.le-qhint { margin: 0; font-size: 17px; color: #F08070; font-weight: 600; }
+.le-quiz.right { box-shadow: inset 0 0 0 2px #6E8B3D, 0 14px 30px rgba(0,0,0,.6); } .le-quiz.right .lab { color: #A9C46A; }
+.le-reward { margin: 0; font-family: var(--le-label); font-weight: 700; font-size: 19px; letter-spacing: .1em; text-transform: uppercase; color: #F6D675; }
+.le-btn[disabled] { filter: saturate(.4) brightness(.7); cursor: default; }
+.le-learned { color: #5A7A2A; } .le-due { color: #9B3A20; }
+@media (max-width: 760px) { .le-lesson { grid-template-columns: minmax(0, 1fr); } .le-lcard .le-lpic img { width: 96px; height: 96px; } .le-lcard .fact { font-size: 18px; } }
